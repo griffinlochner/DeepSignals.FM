@@ -134,6 +134,8 @@ Twilight Tides' [solar SURGE module](../src/themes/twilight-tides/twilightSurge.
 
 Toxic Horizon's [eruption module](../src/themes/toxic-horizon/toxicSurge.ts) reuses the same clock, qualifier and 3.2-second non-overlap rule. All of its visuals (crater pressure, fountain, lava fragments, lightning flashes, fissure flare front, aurora growth) derive from the frozen event age, so pause and MOTION OFF hold the whole eruption and it ends exactly at the ambient frame without pooled objects to clean up.
 
+Toxic Horizon cycles its water hue every 240 seconds of playback with MOTION and CHROMA enabled, independent of audio level; the horizon follows half a cycle apart. CHROMA OFF restores the authored restrained colors and holds the palette clock. A shared audio kick pulse adds purple sky illumination with a fast attack and smooth decay, including in reflections; like the existing color illumination it can react with MOTION OFF, is held on pause, and is suppressed with CHROMA OFF.
+
 [src/app/sharedChroma.ts](../src/app/sharedChroma.ts) provides `mapSmoothedEnergyToHue` and `applyChromaHueResponse` when a hue-response mapping fits. It is not mandatory for every palette: Tunnel uses coherent color interpolation and Gradient maps bands to CSS filters. Reuse signals/helpers, not a compulsory visual style.
 
 ## Honest FPS telemetry

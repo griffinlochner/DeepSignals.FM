@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createToxicNoise, toxicColorShader, toxicVolcanoBakeShader } from "./toxicSky";
-import { TOXIC_VOLCANO, toxicVolcanoFrame } from "./toxicRuntime";
+import { TOXIC_PALETTE_SECONDS, TOXIC_VOLCANO, toxicVolcanoFrame } from "./toxicRuntime";
 import type { createToxicState, toxicQuality } from "./toxicRuntime";
 
 // Same generated ripple normals as Twilight Tides.
@@ -88,6 +88,9 @@ export function createToxicOcean(renderer: THREE.WebGLRenderer, quality: ReturnT
     time: { value: 0 },
     turbulence: { value: 0.65 },
     chroma: { value: 1 },
+    waterHue: { value: new THREE.Color().setHSL(1 / 3, 1, 0.5) },
+    horizonHue: { value: new THREE.Color().setHSL(5 / 6, 1, 0.5) },
+    skyKick: { value: 0 },
     colorEnergy: { value: 0 },
     glintEnergy: { value: 0 },
     auroraBass: { value: 0 },
@@ -243,11 +246,14 @@ export function createToxicOcean(renderer: THREE.WebGLRenderer, quality: ReturnT
         float violetAccent = smoothstep(0.15, 0.6, -a.y * b.x * 6.0);
         slime = mix(slime, slime.g * vec3(0.08, 0.72, 0.95), chroma * cyanAccent * crest * 0.4);
         slime = mix(slime, slime.g * vec3(0.48, 0.16, 1.0), chroma * violetAccent * crest * 0.3);
+        float slimeIntensity = slime.g;
+        slime = mix(slime, waterHue * slimeIntensity * (0.9 + cyanAccent * 0.06 + violetAccent * 0.04), chroma);
         float luminous = 0.42 + chroma * (0.38 + colorEnergy * 0.55 + glintEnergy * 0.3);
         vec3 body = mix(vec3(0.0012, 0.008, 0.0035), vec3(0.004, 0.060, 0.018),
           smoothstep(-0.12, 0.2, swellHeight) * 0.7 + crest * 0.3);
+        body = mix(body, vec3(0.0012) + waterHue * body.g, chroma);
         body = toxicTreatment(body);
-        // The glow is emitted, not mirrored, so grazing angles dim it only partly: green reaches the horizon.
+        // The glow is emitted, not mirrored, so grazing angles dim it only partly.
         vec3 color = mix(body, mix(reflection, body, selfReflection), fresnel) + slime * luminous * (1.0 - fresnel * 0.65);
         color += craterGlitter(normal, eye) * glowVisibility;
         float haze = smoothstep(180.0, 7000.0, distanceToEye) * 0.4;
@@ -276,6 +282,10 @@ export function createToxicOcean(renderer: THREE.WebGLRenderer, quality: ReturnT
       uniforms.time.value = state.time;
       uniforms.turbulence.value = 0.65 + state.waterEnergy * 0.7 + state.swellEnergy * 0.2;
       uniforms.chroma.value = chromaEnabled ? 1 : 0;
+      const hue = 1 / 3 + state.paletteTime / TOXIC_PALETTE_SECONDS;
+      uniforms.waterHue.value.setHSL(hue % 1, 1, 0.5);
+      uniforms.horizonHue.value.setHSL((hue + 0.5) % 1, 1, 0.5);
+      uniforms.skyKick.value = chromaEnabled ? state.skyKick : 0;
       uniforms.colorEnergy.value = chromaEnabled ? state.colorEnergy : 0;
       uniforms.glintEnergy.value = chromaEnabled ? state.glintEnergy : 0;
       uniforms.auroraBass.value = state.auroraBass;

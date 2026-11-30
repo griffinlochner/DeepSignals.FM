@@ -7,6 +7,7 @@ type ToxicAudio = Pick<AudioReactiveSnapshot, "isActive" | "smoothedEnergy"> &
 // Tangent-plane units at the horizon (x / -z, y / -z), before the per-viewport volcano scale.
 export const TOXIC_VOLCANO = { craterHeight: 0.184, peakHeight: 0.19, leftBase: 0.5, rightBase: 0.58 } as const;
 export const TOXIC_CAMERA = { fov: 55, position: [0, 6, 0], target: [0, -3, -140] } as const;
+export const TOXIC_PALETTE_SECONDS = 240;
 
 function unit(value: number | undefined) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
@@ -47,8 +48,9 @@ export function toxicVolcanoFrame(aspect: number) {
 
 export function createToxicState() {
   return {
-    time: 0, skyTime: 0, magmaTime: 0,
+    time: 0, skyTime: 0, magmaTime: 0, paletteTime: 0,
     waterEnergy: 0, colorEnergy: 0, glintEnergy: 0, swellEnergy: 0,
+    skyKick: 0,
     auroraBass: 0, auroraMids: 0, auroraHighs: 0,
     fissureGlow: 0, moltenPulse: 0, moltenTrail: 0, sparkEnergy: 0,
     surge: createToxicSurge(),
@@ -70,15 +72,17 @@ export function updateToxicState(
     state.colorEnergy = damp(state.colorEnergy, energy, dt, 2.5, 1.5);
     const glint = energy * unit(unit(snapshot?.bass) * 0.65 + unit(snapshot?.highs) * 0.7);
     state.glintEnergy = damp(state.glintEnergy, glint, dt, 4, 2);
+    state.skyKick = damp(state.skyKick, energy * unit(snapshot?.kickPulse), dt, 16, 4);
   }
   if (!moving) return;
+  if (controls.chromaEnabled !== false) state.paletteTime = (state.paletteTime + dt) % TOXIC_PALETTE_SECONDS;
   const bass = unit(unit(snapshot?.bass) * 0.55 + unit(snapshot?.bassPulse) * 0.35 + unit(snapshot?.kickPulse) * 0.85);
   const highs = unit(unit(snapshot?.highs) * 0.8 + unit(snapshot?.transient) * 0.5);
   state.auroraBass = damp(state.auroraBass, energy * bass, dt, 9, 3);
   state.auroraMids = damp(state.auroraMids, energy * unit(snapshot?.mids), dt, 4, 2);
   state.auroraHighs = damp(state.auroraHighs, energy * highs, dt, 7, 3.5);
   state.fissureGlow = damp(state.fissureGlow, energy * unit(unit(snapshot?.bass) * 0.8 + unit(snapshot?.bassPulse) * 0.3), dt, 6, 2.5);
-  // Kick accents stay on the mountain: a fast crater pulse and a slower echo further down the fissures.
+  // The crater pulse leads a slower echo further down the fissures.
   state.moltenPulse = damp(state.moltenPulse, energy * unit(unit(snapshot?.kickPulse) * 0.9 + unit(snapshot?.bassPulse) * 0.4), dt, 16, 5);
   state.moltenTrail = damp(state.moltenTrail, state.moltenPulse, dt, 5, 1.6);
   state.sparkEnergy = damp(state.sparkEnergy, energy * unit(unit(snapshot?.highs) * 0.8 + unit(snapshot?.transient) * 0.6), dt, 8, 3.5);

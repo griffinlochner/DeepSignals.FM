@@ -6,6 +6,9 @@ import { toxicVolcanoShader } from "./toxicVolcano";
 export const toxicColorShader = /* glsl */`
   uniform sampler2D noiseMap;
   uniform float chroma;
+  uniform vec3 waterHue;
+  uniform vec3 horizonHue;
+  uniform float skyKick;
   uniform float colorEnergy;
   uniform float glintEnergy;
   uniform float skyTime;
@@ -34,7 +37,9 @@ export const toxicColorShader = /* glsl */`
   vec3 toxicAtmosphere(vec3 d) {
     float height = max(d.y, 0.0);
     float facing = volcanoFacing(d);
-    vec3 color = mix(vec3(0.018, 0.004, 0.036), vec3(0.20, 0.018, 0.19), facing);
+    vec3 horizonAway = mix(vec3(0.018, 0.004, 0.036), vec3(0.004) + horizonHue * 0.032, chroma);
+    vec3 horizonFacing = mix(vec3(0.20, 0.018, 0.19), vec3(0.018) + horizonHue * 0.182, chroma);
+    vec3 color = mix(horizonAway, horizonFacing, facing);
     color = mix(color, mix(vec3(0.010, 0.003, 0.026), vec3(0.045, 0.006, 0.07), facing), smoothstep(0.0, 0.04, height));
     color = mix(color, vec3(0.006, 0.002, 0.016), smoothstep(0.03, 0.15, height));
     color = mix(color, vec3(0.0025, 0.0015, 0.009), smoothstep(0.13, 0.34, height));
@@ -76,6 +81,8 @@ export const toxicColorShader = /* glsl */`
     if (d.z > -0.2) volcano = vec4(0.0, 0.0, 0.0, 1.0);
 
     vec3 color = toxicTreatment(toxicAtmosphere(d));
+    color += vec3(0.035, 0.006, 0.075) * skyKick * smoothstep(0.015, 0.12, d.y)
+      * (1.0 - smoothstep(0.35, 0.8, d.y));
     color += toxicTreatment(toxicStars(d, starGrid, starPixel));
     vec4 aurora = toxicAurora(p, pixelSize, d.z) * auroraVisibility;
     color = color * (1.0 - min(0.65, aurora.a)) + aurora.rgb;

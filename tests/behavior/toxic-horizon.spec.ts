@@ -4,7 +4,7 @@ import { test, expect } from "../support/test";
 import { ENVIRONMENT_GROUPS, getShufflePool } from "../../src/app/environmentSelection";
 import type { RuntimeTestSnapshot } from "../../src/app/runtimeTestBridge";
 import {
-  createToxicState, TOXIC_CAMERA, TOXIC_VOLCANO, toxicMusicEnergy, toxicQuality, toxicVolcanoFrame, updateToxicState,
+  createToxicState, TOXIC_CAMERA, TOXIC_PALETTE_SECONDS, TOXIC_VOLCANO, toxicMusicEnergy, toxicQuality, toxicVolcanoFrame, updateToxicState,
 } from "../../src/themes/toxic-horizon/toxicRuntime";
 import {
   createToxicEruptionPhases, TOXIC_LIGHTNING_FLASHES, TOXIC_LIGHTNING_FLASH_SECONDS, TOXIC_SURGE,
@@ -180,7 +180,7 @@ test("Toxic Horizon freezes kinetic state with every gate, bounds deltas and kee
     // MOTION OFF still lets overall illumination follow the music; pause holds everything.
     if (controls.isPlaying) expect(state.colorEnergy).toBeLessThan(before.colorEnergy - 0.3);
     else expect(state.colorEnergy).toBe(before.colorEnergy);
-    expect({ ...state, colorEnergy: 0, glintEnergy: 0 }).toEqual({ ...before, colorEnergy: 0, glintEnergy: 0 });
+    expect({ ...state, colorEnergy: 0, glintEnergy: 0, skyKick: 0 }).toEqual({ ...before, colorEnergy: 0, glintEnergy: 0, skyKick: 0 });
   }
   const capped = createToxicState();
   const reference = createToxicState();
@@ -212,7 +212,7 @@ test("Toxic Horizon maps each band to its own bounded, frame-rate independent ef
   const kick = settle({ ...loud, kickPulse: 1 });
   expect(kick.moltenPulse).toBeGreaterThan(0.85);
   expect(kick.moltenTrail).toBeGreaterThan(0.8);
-  // Kicks pulse the mountain and aurora, never the liquid, its clocks or the sparks.
+  // Kicks pulse the sky, mountain and aurora, never the liquid, its clocks or the sparks.
   expect([kick.fissureGlow, kick.swellEnergy, kick.sparkEnergy, kick.auroraMids]).toEqual([0, 0, 0, 0]);
   expect([kick.time, kick.skyTime, kick.waterEnergy]).toEqual([silent.time, silent.skyTime, silent.waterEnergy]);
   const mids = settle({ ...loud, mids: 1 });
@@ -242,10 +242,41 @@ test("Toxic Horizon maps each band to its own bounded, frame-rate independent ef
   const muted = rates[1];
   const clock = muted.magmaTime;
   advance(muted, 6, { ...everything, smoothedEnergy: 0 });
-  for (const name of ["auroraBass", "auroraMids", "auroraHighs", "fissureGlow", "moltenPulse", "moltenTrail", "sparkEnergy", "swellEnergy", "waterEnergy", "glintEnergy"] as const) {
+  for (const name of ["auroraBass", "auroraMids", "auroraHighs", "fissureGlow", "moltenPulse", "moltenTrail", "sparkEnergy", "swellEnergy", "waterEnergy", "glintEnergy", "skyKick"] as const) {
     expect(muted[name], name).toBeLessThan(0.005);
   }
   expect(muted.magmaTime).toBeGreaterThan(clock + 1.2);
+});
+
+test("Toxic Horizon cycles independently of audio and gates the palette clock", () => {
+  const silent = createToxicState();
+  const musical = createToxicState();
+  advance(silent, 10, { isActive: false, smoothedEnergy: 0 });
+  advance(musical, 10, { ...loud, kickPulse: 1 });
+  expect(silent.paletteTime).toBeCloseTo(10, 5);
+  expect(musical.paletteTime).toBe(silent.paletteTime);
+  for (const controls of [...gates, { ...playing, chromaEnabled: false }]) {
+    const before = silent.paletteTime;
+    advance(silent, 1, loud, controls);
+    expect(silent.paletteTime).toBe(before);
+  }
+  silent.paletteTime = TOXIC_PALETTE_SECONDS - 0.02;
+  updateToxicState(silent, 0.05, playing, loud);
+  expect(silent.paletteTime).toBeCloseTo(0.03, 6);
+});
+
+test("Toxic Horizon sky kick illumination attacks and fades without requiring motion", () => {
+  const state = createToxicState();
+  const still = { ...playing, motionEnabled: false };
+  advance(state, 0.1, { ...loud, kickPulse: 1 }, still);
+  const peak = state.skyKick;
+  expect(peak).toBeGreaterThan(0.7);
+  advance(state, 0.25, { ...loud, isActive: false, kickPulse: 1 }, still);
+  expect(state.skyKick).toBeGreaterThan(0);
+  expect(state.skyKick).toBeLessThan(peak * 0.4);
+  const held = state.skyKick;
+  advance(state, 1, { ...loud, kickPulse: 1 }, { ...still, isPlaying: false });
+  expect(state.skyKick).toBe(held);
 });
 
 test("Toxic Horizon keeps Twilight's quality budgets and anchors the volcano inside every viewport", () => {
