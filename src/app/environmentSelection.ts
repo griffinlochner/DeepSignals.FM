@@ -36,6 +36,7 @@ export const ENVIRONMENT_GROUPS: {
       "alien-megastructure-transit",
       "neon-hyper-racer",
       "signal-runner",
+      "deep-signal-runner",
       "signal-tunnel",
       "spiral-galaxy",
       "cosmic-nexus",

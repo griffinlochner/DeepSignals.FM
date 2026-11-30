@@ -102,6 +102,7 @@ const DEFAULT_PLAYER_AUDIO_SOURCE_ID = "deepsignals-psytrance";
 const PUBLIC_PLAYER_ENVIRONMENT_IDS = [
   "signal-runner",
   "signal-runner-2",
+  "deep-signal-runner",
   "minimal",
   "signal-gradient",
   "signal-rain",
