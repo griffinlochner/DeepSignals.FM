@@ -103,3 +103,57 @@ export const GALAXY_CAMERA = {
   swayRoll: 1.1,
   swaySeconds: 97,
 } as const;
+
+// SURGE: the core charges, erupts with beams and plasma, and sends rings out through the disk.
+export const GALAXY_SURGE = {
+  // Timing (seconds). One event cannot overlap the next, and every layer is a function of its age.
+  durationSeconds: 6.4,
+  chargeSeconds: 0.8,
+  // How quickly the overloaded core settles after the release, and the final ease of every layer to zero.
+  coreDecaySeconds: 1.3,
+  recoverySeconds: 2.2,
+
+  // Nucleus gain added at full charge and by the short burst at the release.
+  coreBrightness: 1.1,
+  flashBrightness: 0.9,
+  coreSwell: 0.22,
+
+  // Radial beams: two polar jets plus rays near the disk plane. Lengths and widths are fractions of the radius.
+  beamCount: 16,
+  compactBeamCount: 10,
+  beamIntensity: 1.6,
+  beamLength: 0.9,
+  beamWidth: 0.05,
+  jetLength: 0.62,
+  beamExtendSeconds: 0.8,
+  beamHoldSeconds: 2,
+  beamFadeSeconds: 1.7,
+  // Radians per second that neighboring rays drift apart.
+  beamSweep: 0.16,
+
+  // Plasma filaments around the core.
+  filamentIntensity: 4.5,
+  filamentReach: 0.42,
+  filamentFlow: 0.55,
+  filamentFadeSeconds: 1.9,
+
+  // Expanding rings: launch delay after the release, strength and palette position of each.
+  ringDelays: [0, 0.55, 1.15],
+  ringGains: [1, 0.7, 0.45],
+  ringHues: [0.02, 0.52, 0.76],
+  ringTravelSeconds: 2.8,
+  ringReach: 1.2,
+  ringWidth: 0.05,
+  // Vertical ripple of the disk as a ring passes.
+  ringLift: 0.012,
+
+  // Response of the galaxy itself.
+  starBrightness: 1.5,
+  mistBrightness: 1.6,
+  innerGlow: 0.9,
+  // Overall gain and rotation (radians per second) added while the galaxy is awake.
+  brightness: 0.14,
+  spinBoost: 0.02,
+  // CHROMA off keeps this much of the surge's light.
+  restrainedIntensity: 0.6,
+} as const;

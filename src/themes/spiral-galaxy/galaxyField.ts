@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { GALAXY, GALAXY_ARMS, GALAXY_CAMERA, GALAXY_COLOR, GALAXY_MOTION } from "./galaxyConfig";
+import { GALAXY, GALAXY_ARMS, GALAXY_CAMERA, GALAXY_COLOR, GALAXY_MOTION, GALAXY_SURGE } from "./galaxyConfig";
 import type { GalaxyState, galaxyFraming, galaxyQuality } from "./galaxyRuntime";
 import {
-  BACKDROP_VERTEX, BULGE_FRAGMENT, BULGE_VERTEX, COMPOSITE_FRAGMENT, COMPOSITE_VERTEX,
+  BACKDROP_VERTEX, BEAM_FRAGMENT, BEAM_VERTEX, BULGE_FRAGMENT, BULGE_VERTEX, COMPOSITE_FRAGMENT, COMPOSITE_VERTEX,
   MIST_FRAGMENT, MIST_VERTEX, STAR_FRAGMENT, STAR_VERTEX,
 } from "./galaxyShaders";
 import { createGalaxyRandom, generateGalaxyBackdrop, generateGalaxyStars } from "./galaxyStars";
@@ -56,6 +56,39 @@ function createNoiseTexture(size: number) {
   return texture;
 }
 
+// One instanced quad per SURGE beam: two polar jets, then rays spread around the disk plane.
+function createBeamGeometry(count: number) {
+  const random = createGalaxyRandom(GALAXY.seed ^ 0x5eed);
+  const shape = new Float32Array(count * 4);
+  const look = new Float32Array(count * 4);
+  const hues = [0, 0.52, 0.76, 0.27, 0.63, 0.92, 0.13];
+  const rays = Math.max(1, count - 2);
+  for (let beam = 0; beam < count; beam++) {
+    const jet = beam < 2;
+    const ray = beam - 2;
+    // Most rays hug the disk; every fourth one lifts well out of it.
+    const lifted = !jet && ray % 4 === 1;
+    const tilt = jet ? (beam === 0 ? 1 : -1) * (Math.PI / 2 - 0.11)
+      : lifted ? (ray % 8 === 1 ? 1 : -1) * (0.3 + 0.25 * random()) : (random() - 0.5) * 0.2;
+    shape[beam * 4] = jet ? TAU * random() : TAU * (ray + (random() - 0.5) * 0.7) / rays;
+    shape[beam * 4 + 1] = tilt;
+    shape[beam * 4 + 2] = jet ? GALAXY_SURGE.jetLength * (beam === 0 ? 1 : 0.8) : GALAXY_SURGE.beamLength * (0.5 + 0.5 * random());
+    shape[beam * 4 + 3] = GALAXY_SURGE.beamWidth * (jet ? 1.9 : 0.6 + 0.9 * random());
+    look[beam * 4] = jet ? (beam === 0 ? 0.94 : 0.3) : hues[ray % hues.length] + (random() - 0.5) * 0.06;
+    look[beam * 4 + 1] = random();
+    look[beam * 4 + 2] = (ray % 2 === 0 ? 1 : -1) * (0.4 + 0.6 * random());
+    // The jet pointing away from the viewer passes behind the disk.
+    look[beam * 4 + 3] = jet ? (beam === 0 ? 1 : 0.55) : 0.6 + 0.4 * random();
+  }
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  geometry.setAttribute("aBeam", new THREE.InstancedBufferAttribute(shape, 4));
+  geometry.setAttribute("aBeamLook", new THREE.InstancedBufferAttribute(look, 4));
+  geometry.instanceCount = count;
+  return geometry;
+}
+
 function additiveMaterial(parameters: THREE.ShaderMaterialParameters) {
   return new THREE.ShaderMaterial({
     blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, ...parameters,
@@ -75,6 +108,13 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
     uHueWave: { value: 0 },
     uHueWaveTime: { value: 0 },
     uRadius: { value: GALAXY.radius },
+    uSurgeTime: { value: 0 },
+    uSurgeRings: { value: new THREE.Vector3() },
+    uSurgeRingGain: { value: new THREE.Vector3() },
+    uSurgeRingHue: { value: new THREE.Vector3(...GALAXY_SURGE.ringHues) },
+    uSurgeRingWidth: { value: GALAXY_SURGE.ringWidth },
+    uSurgeGlow: { value: 0 },
+    uSurgeCharge: { value: 0 },
   };
 
   const starData = generateGalaxyStars(quality.stars);
@@ -93,6 +133,8 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
       uMinSize: { value: 1.5 },
       uMaxSize: { value: 28 },
       uTwinkle: { value: 0 },
+      uSurgeStar: { value: GALAXY_SURGE.starBrightness },
+      uSurgeLift: { value: GALAXY_SURGE.ringLift * GALAXY.radius },
     },
   });
   const stars = new THREE.Points(starGeometry, starMaterial);
@@ -131,6 +173,10 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
     uBarSize: { value: new THREE.Vector2(GALAXY.barLength, GALAXY.barWidth) },
     uCoreGain: { value: 1 },
     uGain: { value: 1 },
+    uSurgeMist: { value: GALAXY_SURGE.mistBrightness },
+    uSurgeFilaments: { value: 0 },
+    uSurgeFilamentReach: { value: 0 },
+    uSurgeFilamentFlow: { value: GALAXY_SURGE.filamentFlow },
   };
   // Stacked slices give the mist parallax against the stars; the middle slice carries the nucleus.
   const mistHeights = quality.mistLayers >= 3 ? [0, -1, 1] : quality.mistLayers === 2 ? [0, 0.8] : [0];
@@ -139,6 +185,7 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
     const material = additiveMaterial({
       vertexShader: MIST_VERTEX,
       fragmentShader: MIST_FRAGMENT,
+      defines: quality.surgeFilamentDetail ? { GALAXY_FILAMENT_DETAIL: 1 } : {},
       uniforms: {
         ...mistUniforms,
         uHeight: { value: height * GALAXY.thicknessCore * 0.45 },
@@ -159,6 +206,9 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
     uniforms: {
       uSaturation: shared.uSaturation,
       uHueShift: shared.uHueShift,
+      uSurgeTime: shared.uSurgeTime,
+      uSurgeCharge: shared.uSurgeCharge,
+      uSurgeFlash: { value: 0 },
       uGain: { value: 1 },
       uSize: { value: GALAXY.radius * 0.4 },
       uFlatten: { value: 0.72 },
@@ -167,7 +217,26 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
   const bulge = new THREE.Mesh(bulgeGeometry, bulgeMaterial);
   bulge.frustumCulled = false;
 
-  scene.add(backdrop, ...mistLayers, bulge, stars);
+  const beamGeometry = createBeamGeometry(quality.surgeBeams);
+  const beamMaterial = additiveMaterial({
+    vertexShader: BEAM_VERTEX,
+    fragmentShader: BEAM_FRAGMENT,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uRotation: shared.uRotation,
+      uRadius: shared.uRadius,
+      uSaturation: shared.uSaturation,
+      uSurgeTime: shared.uSurgeTime,
+      uBeamReach: { value: 0 },
+      uBeamSweep: { value: GALAXY_SURGE.beamSweep },
+      uGain: { value: 0 },
+    },
+  });
+  const beams = new THREE.Mesh(beamGeometry, beamMaterial);
+  beams.frustumCulled = false;
+  beams.visible = false;
+
+  scene.add(backdrop, ...mistLayers, bulge, stars, beams);
 
   // Additive light accumulates in a half-float target and is tone-mapped once, so dense regions keep their color.
   const hdr = renderer.extensions.has("EXT_color_buffer_half_float") || renderer.extensions.has("EXT_color_buffer_float");
@@ -222,8 +291,12 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
     update(state: GalaxyState) {
       const chroma = state.chroma;
       const energy = state.glow * chroma;
+      const surge = state.surge.phases;
+      // CHROMA off keeps the event but with less light; its colors already follow the shared saturation.
+      const surgeLight = GALAXY_SURGE.restrainedIntensity + (1 - GALAXY_SURGE.restrainedIntensity) * chroma;
       const gain = (GALAXY_COLOR.restrainedBrightness + (1 - GALAXY_COLOR.restrainedBrightness) * chroma
-        + GALAXY_COLOR.energyBrightness * energy) * headroom;
+        + GALAXY_COLOR.energyBrightness * energy + GALAXY_SURGE.brightness * surge.glow * surgeLight) * headroom;
+      const coreSurge = surgeLight * (GALAXY_SURGE.coreBrightness * surge.charge + GALAXY_SURGE.flashBrightness * surge.flash);
       shared.uRotation.value = GALAXY_MOTION.direction * state.rotation;
       shared.uTime.value = state.time;
       shared.uSaturation.value = GALAXY_COLOR.restrainedSaturation + (1 - GALAXY_COLOR.restrainedSaturation) * chroma;
@@ -236,8 +309,20 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
       starMaterial.uniforms.uTwinkle.value = 0.14 + 0.26 * state.sparkle * chroma;
       backdropMaterial.uniforms.uGain.value = GALAXY_COLOR.backgroundIntensity * headroom;
       backdropMaterial.uniforms.uTwinkle.value = 0.2 + 0.2 * state.sparkle * chroma;
-      mistUniforms.uCoreGain.value = GALAXY_COLOR.coreIntensity * (1 + 0.3 * state.coreGlow * chroma);
-      bulgeMaterial.uniforms.uGain.value = gain * GALAXY_COLOR.coreIntensity * (1 + 0.3 * state.coreGlow * chroma);
+      mistUniforms.uCoreGain.value = GALAXY_COLOR.coreIntensity * (1 + 0.3 * state.coreGlow * chroma + coreSurge);
+      bulgeMaterial.uniforms.uGain.value = gain * GALAXY_COLOR.coreIntensity * (1 + 0.3 * state.coreGlow * chroma + coreSurge);
+      bulgeMaterial.uniforms.uSize.value = GALAXY.radius * 0.4 * (1 + GALAXY_SURGE.coreSwell * (surge.charge + surge.flash));
+      bulgeMaterial.uniforms.uSurgeFlash.value = surge.flash;
+      shared.uSurgeTime.value = state.surge.ageSeconds;
+      shared.uSurgeRings.value.fromArray(surge.rings);
+      shared.uSurgeRingGain.value.fromArray(surge.ringGains).multiplyScalar(surgeLight);
+      shared.uSurgeGlow.value = GALAXY_SURGE.innerGlow * surge.glow * surgeLight;
+      shared.uSurgeCharge.value = surge.charge;
+      mistUniforms.uSurgeFilaments.value = GALAXY_SURGE.filamentIntensity * surge.filaments * surgeLight;
+      mistUniforms.uSurgeFilamentReach.value = surge.filamentReach;
+      beams.visible = surge.beams > 0;
+      beamMaterial.uniforms.uGain.value = GALAXY_SURGE.beamIntensity * surge.beams * surgeLight * headroom;
+      beamMaterial.uniforms.uBeamReach.value = surge.beamReach;
       // The distant stars creep with the galaxy so the backdrop is never perfectly fixed.
       backdrop.rotation.y = -GALAXY_MOTION.direction * state.drift * 0.06;
 
@@ -265,6 +350,8 @@ export function createGalaxyField(renderer: THREE.WebGLRenderer, quality: Galaxy
       for (const layer of mistLayers) layer.material.dispose();
       bulgeGeometry.dispose();
       bulgeMaterial.dispose();
+      beamGeometry.dispose();
+      beamMaterial.dispose();
       noise.dispose();
       compositeGeometry.dispose();
       compositeMaterial.dispose();

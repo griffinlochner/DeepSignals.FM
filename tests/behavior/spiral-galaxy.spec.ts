@@ -2,8 +2,9 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../support/test";
 import { ENVIRONMENT_GROUPS, getShufflePool } from "../../src/app/environmentSelection";
 import type { RuntimeTestSnapshot } from "../../src/app/runtimeTestBridge";
-import { GALAXY, GALAXY_CAMERA, GALAXY_MOTION } from "../../src/themes/spiral-galaxy/galaxyConfig";
+import { GALAXY, GALAXY_CAMERA, GALAXY_MOTION, GALAXY_SURGE } from "../../src/themes/spiral-galaxy/galaxyConfig";
 import { createGalaxyState, galaxyFraming, updateGalaxyState } from "../../src/themes/spiral-galaxy/galaxyRuntime";
+import { galaxySurgePhases } from "../../src/themes/spiral-galaxy/galaxySurge";
 
 const playing = { isPlaying: true, motionEnabled: true, reducedMotion: false };
 const paused = { ...playing, isPlaying: false };
@@ -81,8 +82,97 @@ test("Spiral Galaxy rotation is frame-rate independent and survives invalid inpu
   updateGalaxyState(state, Number.NaN, playing, { isActive: true, smoothedEnergy: Number.NaN });
   updateGalaxyState(state, 30, playing, { isActive: true, smoothedEnergy: Number.POSITIVE_INFINITY });
   updateGalaxyState(state, 1 / 60, playing, null);
-  expect(Object.values(state).every(Number.isFinite)).toBe(true);
+  expect(Object.values(state).filter((value) => typeof value === "number").every(Number.isFinite)).toBe(true);
   expect(state.rotation).toBeLessThan(maxSpeed * 0.07);
+});
+
+// Arms the shared qualifier with quiet music, then triggers it with a rise.
+function startSurge() {
+  const state = createGalaxyState();
+  advance(state, 3, { ...loud, smoothedEnergy: 0.2 });
+  expect(state.surge.qualification.armed).toBe(true);
+  advance(state, 0.1, loud);
+  expect(state.surge.count).toBe(1);
+  return state;
+}
+
+function surgeLevels(phases: ReturnType<typeof galaxySurgePhases>) {
+  return [phases.charge, phases.flash, phases.beams, phases.filaments, phases.glow, ...phases.ringGains];
+}
+
+test("Spiral Galaxy SURGE charges before it releases, moves rings outward and recovers exactly, without steps", () => {
+  expect(surgeLevels(galaxySurgePhases(0))).toEqual(new Array(8).fill(0));
+  expect(surgeLevels(galaxySurgePhases(GALAXY_SURGE.durationSeconds))).toEqual(new Array(8).fill(0));
+  expect(surgeLevels(galaxySurgePhases(Number.NaN))).toEqual(new Array(8).fill(0));
+  // Anticipation: the core is well charged before any beam or ring exists.
+  const charging = galaxySurgePhases(GALAXY_SURGE.chargeSeconds * 0.9);
+  expect(charging.charge).toBeGreaterThan(0.6);
+  expect([charging.beams, charging.flash, ...charging.ringGains]).toEqual([0, 0, 0, 0, 0]);
+  const released = galaxySurgePhases(GALAXY_SURGE.chargeSeconds + 1);
+  expect(released.beams).toBeGreaterThan(0.95);
+  expect(released.filaments).toBeGreaterThan(0.95);
+  let previous = surgeLevels(galaxySurgePhases(0));
+  let largestStep = 0;
+  const radii = [0, 0, 0];
+  for (let age = 0; age <= GALAXY_SURGE.durationSeconds; age += 1 / 120) {
+    const phases = galaxySurgePhases(age);
+    const levels = surgeLevels(phases);
+    levels.forEach((level, index) => { largestStep = Math.max(largestStep, Math.abs(level - previous[index])); });
+    previous = levels;
+    phases.rings.forEach((radius, ring) => {
+      // Each front only ever travels outward while it is visible.
+      if (phases.ringGains[ring] > 0) expect(radius).toBeGreaterThanOrEqual(radii[ring]);
+      radii[ring] = phases.ringGains[ring] > 0 ? radius : 0;
+    });
+  }
+  // The fastest change is the burst at the release; nothing appears or vanishes within a frame.
+  expect(largestStep).toBeLessThan(0.13);
+});
+
+test("Spiral Galaxy SURGE uses shared qualification, never overlaps and leaves the rotation smooth", () => {
+  const unarmed = createGalaxyState();
+  advance(unarmed, 8, loud);
+  expect(unarmed.surge.count).toBe(0);
+  const state = startSurge();
+  let largestStep = 0;
+  let fastest = 0;
+  for (let frame = 0; frame < GALAXY_SURGE.durationSeconds * 60 - 12; frame++) {
+    // Dropping and rising again mid-event re-arms the qualifier but cannot restart the event.
+    const before = state.speed;
+    updateGalaxyState(state, 1 / 60, playing, frame > 60 && frame < 150 ? { ...loud, smoothedEnergy: 0.2 } : loud);
+    largestStep = Math.max(largestStep, Math.abs(state.speed - before));
+    fastest = Math.max(fastest, state.speed);
+  }
+  expect(state.surge.count).toBe(1);
+  expect(state.surge.active).toBe(true);
+  expect(largestStep).toBeLessThan((maxSpeed - idleSpeed) * 0.012);
+  expect(fastest).toBeLessThanOrEqual(maxSpeed + GALAXY_SURGE.spinBoost);
+  advance(state, 1, loud);
+  expect(state.surge.active).toBe(false);
+  expect(surgeLevels(state.surge.phases)).toEqual(new Array(8).fill(0));
+  advance(state, 3, { ...loud, smoothedEnergy: 0.2 });
+  advance(state, 0.1, loud);
+  expect(state.surge.count).toBe(2);
+});
+
+test("Spiral Galaxy SURGE holds with MOTION off, glides to a hold on pause and resumes where it stopped", () => {
+  const state = startSurge();
+  advance(state, 1.2, loud);
+  const age = state.surge.ageSeconds;
+  const levels = surgeLevels(state.surge.phases);
+  advance(state, 2, loud, { ...playing, motionEnabled: false });
+  expect(state.surge.ageSeconds).toBe(age);
+  expect(surgeLevels(state.surge.phases)).toEqual(levels);
+  expect(state.surge.qualification.armed).toBe(false);
+  advance(state, 12, loud, paused);
+  const held = state.surge.ageSeconds;
+  expect(held).toBeLessThan(GALAXY_SURGE.durationSeconds);
+  advance(state, 5, loud, paused);
+  expect(state.surge.ageSeconds).toBe(held);
+  expect(state.surge.active).toBe(true);
+  advance(state, GALAXY_SURGE.durationSeconds + 4, loud);
+  expect(state.surge.active).toBe(false);
+  expect(state.surge.count).toBe(1);
 });
 
 test("Spiral Galaxy framing keeps the disk dominant on wide and tall viewports", () => {

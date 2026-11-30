@@ -24,6 +24,31 @@ vec3 galaxyTint(vec3 hue, float saturation) {
 }
 `;
 
+// SURGE rings: three fronts expanding from the core, shared by the stars and the mist.
+const SURGE_RINGS = /* glsl */ `
+uniform vec3 uSurgeRings;
+uniform vec3 uSurgeRingGain;
+uniform vec3 uSurgeRingHue;
+uniform float uSurgeRingWidth;
+
+// Strength of each ring at a point of the disk (co-rotating frame, in galaxy radii).
+vec3 galaxySurgeBands(vec2 plane, float wobble) {
+  float radius = length(plane);
+  float theta = atan(plane.y, plane.x);
+  // Slightly out-of-round fronts.
+  float front = radius * (1.0 + 0.05 * sin(2.0 * theta + 1.3) + 0.03 * sin(5.0 * theta - 0.7)) + wobble;
+  vec3 offset = (vec3(front) - uSurgeRings) / (uSurgeRingWidth * (0.55 + 1.1 * front));
+  // Crisp leading edge with a long wake behind it.
+  vec3 sharpness = mix(vec3(0.8), vec3(6.0), step(0.0, offset));
+  return exp(-offset * offset * sharpness) * uSurgeRingGain;
+}
+
+vec3 galaxySurgeRingColor(vec3 bands) {
+  return (bands.x * galaxyPalette(uSurgeRingHue.x) + bands.y * galaxyPalette(uSurgeRingHue.y)
+    + bands.z * galaxyPalette(uSurgeRingHue.z)) / max(bands.x + bands.y + bands.z, 1e-4);
+}
+`;
+
 export const STAR_VERTEX = /* glsl */ `
 uniform float uRotation;
 uniform float uDrift;
@@ -38,31 +63,47 @@ uniform float uHueWave;
 uniform float uHueWaveTime;
 uniform float uTwinkle;
 uniform float uRadius;
+uniform float uSurgeStar;
+uniform float uSurgeGlow;
+uniform float uSurgeLift;
 attribute vec4 aStar;
 attribute vec3 aKinematics;
 varying vec3 vColor;
 varying float vSharp;
 ${PALETTE}
+${SURGE_RINGS}
 void main() {
+  float radius = length(position.xz) / uRadius;
+  // A passing SURGE ring is a spherical shell, so halo stars above the disk light up with it.
+  float ring = 0.0;
+  vec3 ringColor = vec3(1.0);
+  if (uSurgeRingGain.x + uSurgeRingGain.y + uSurgeRingGain.z > 0.0) {
+    vec3 bands = galaxySurgeBands(position.xz * (length(position) / max(length(position.xz), 0.001)) / uRadius, 0.0);
+    ring = bands.x + bands.y + bands.z;
+    ringColor = galaxySurgeRingColor(bands);
+  }
+
   float angle = uRotation + uDrift * aKinematics.x;
   float c = cos(angle);
   float s = sin(angle);
-  vec3 rotated = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c);
+  vec3 rotated = vec3(position.x * c - position.z * s, position.y + uSurgeLift * ring, position.x * s + position.z * c);
   vec4 viewPosition = modelViewMatrix * vec4(rotated, 1.0);
   gl_Position = projectionMatrix * viewPosition;
 
-  float size = aStar.x * uScale / max(1.0, -viewPosition.z);
+  float size = aStar.x * (1.0 + 0.3 * min(ring, 1.0)) * uScale / max(1.0, -viewPosition.z);
   float shown = clamp(size, uMinSize, uMaxSize);
   // Stars smaller than the minimum sprite keep their energy instead of popping.
   float conserve = min(1.0, size / uMinSize);
   gl_PointSize = shown;
   vSharp = smoothstep(uMinSize, uMinSize * 3.0, shown);
 
-  float radius = length(position.xz) / uRadius;
   float wave = sin(6.2831853 * (radius * 1.6 - uHueWaveTime) + aStar.y * 0.9);
   vec3 hue = galaxyPalette(aStar.z + aStar.w * (uHueShift + uHueWave * wave));
   float twinkle = 1.0 + uTwinkle * sin(uTime * (0.7 + 2.3 * fract(aStar.y * 7.31)) + aStar.y * 81.7);
-  vColor = galaxyTint(hue, aKinematics.z * uSaturation) * (aKinematics.y * conserve * conserve * twinkle * uGain);
+  vec3 tint = mix(galaxyTint(hue, aKinematics.z * uSaturation), galaxyTint(ringColor, uSaturation), min(1.0, ring) * 0.45);
+  // Stars flare as a ring crosses them, and the inner arms stay lit while the core is awake.
+  float surge = 1.0 + uSurgeStar * ring + uSurgeGlow * exp(-radius / 0.2);
+  vColor = tint * (aKinematics.y * conserve * conserve * twinkle * uGain * surge);
 }
 `;
 
@@ -138,8 +179,65 @@ uniform float uSaturation;
 uniform float uHueShift;
 uniform float uHueWave;
 uniform float uHueWaveTime;
+uniform float uSurgeMist;
+uniform float uSurgeGlow;
+uniform float uSurgeCharge;
+uniform float uSurgeFilaments;
+uniform float uSurgeFilamentReach;
+uniform float uSurgeFilamentFlow;
+uniform float uSurgeTime;
 varying vec2 vPlane;
 ${PALETTE}
+${SURGE_RINGS}
+float galaxyHash(vec2 cell) {
+  return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// Value noise that repeats every period cells along x, so it can wrap around the core.
+float galaxyNoise(vec2 point, float period) {
+  vec2 cell = floor(point);
+  vec2 local = point - cell;
+  vec2 blend = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);
+  float left = mod(cell.x, period);
+  float right = mod(cell.x + 1.0, period);
+  return mix(
+    mix(galaxyHash(vec2(left, cell.y)), galaxyHash(vec2(right, cell.y)), blend.x),
+    mix(galaxyHash(vec2(left, cell.y + 1.0)), galaxyHash(vec2(right, cell.y + 1.0)), blend.x),
+    blend.y);
+}
+
+float galaxyFbm(vec2 point, float period) {
+  float value = 0.6 * galaxyNoise(point, period) + 0.28 * galaxyNoise(point * 2.0 + vec2(3.0, 1.7), period * 2.0);
+#ifdef GALAXY_FILAMENT_DETAIL
+  return value + 0.12 * galaxyNoise(point * 4.0 + vec2(5.0, 9.2), period * 4.0);
+#else
+  return value + 0.06;
+#endif
+}
+
+// SURGE plasma: bolts along the level lines of noise in log-polar space. The noise varies quickly
+// around the core and slowly outward, so the lines run radially; a jagged sideways shift that
+// streams outward makes them fork, rejoin and writhe smoothly instead of flickering.
+vec3 galaxyPlasma(float theta, float radius) {
+  float around = theta / 6.2831853;
+  float depth = log(max(radius, 0.003));
+  float flow = uSurgeTime * uSurgeFilamentFlow;
+  vec2 slice = uLayerOffset * 9.0;
+  float jag = galaxyFbm(vec2(around * 4.0, depth * 2.6 - flow * 1.6) + slice.yx, 4.0) - 0.5;
+  float trunk = abs(galaxyFbm(vec2(around * 9.0 + jag * 2.4, depth * 0.3 - flow * 0.25 + slice.x), 9.0) - 0.5);
+  float twig = abs(galaxyFbm(vec2(around * 18.0 + jag * 5.5 + 4.0, depth * 0.8 - flow * 0.5 + slice.y), 18.0) - 0.5);
+  // Only some sectors are alive at a time, and they drift around the core.
+  float alive = smoothstep(0.36, 0.62, galaxyNoise(vec2(around * 5.0 + slice.x, flow * 0.9 + slice.y), 5.0));
+  float stem = 0.02 / (trunk + 0.02);
+  float branch = 0.014 / (twig + 0.014);
+  float halo = 0.09 / (trunk + 0.09);
+  float arcs = stem * stem + 0.5 * branch * branch * (0.25 + 0.75 * stem) + 0.12 * halo * halo;
+  float mask = (1.0 - smoothstep(uSurgeFilamentReach * 0.45, uSurgeFilamentReach, radius)) * smoothstep(0.006, 0.035, radius);
+  float heat = 0.4 + 0.6 * exp(-radius / (uSurgeFilamentReach * 0.4));
+  vec3 tone = galaxyPalette(0.02 + 0.55 * galaxyNoise(vec2(around * 3.0, depth * 0.7 - flow * 0.3) + slice, 3.0));
+  return (galaxyTint(tone, uSaturation) * arcs + vec3(0.9, 0.95, 1.0) * stem * stem * stem * stem * 0.7) * (alive * mask * heat);
+}
+
 void main() {
   float rawRadius = length(vPlane);
   if (rawRadius > 1.16) discard;
@@ -193,7 +291,19 @@ void main() {
   density *= 1.0 + 1.1 * knots;
   // The old inner disk is warm.
   color = mix(color, vec3(1.0, 0.72, 0.42), exp(-radius / 0.1) * 0.8);
+
+  // SURGE: rings light the mist they cross, and the inner disk takes on the charged core's color.
+  vec3 bands = vec3(0.0);
+  if (uSurgeRingGain.x + uSurgeRingGain.y + uSurgeRingGain.z > 0.0) bands = galaxySurgeBands(vPlane, (broad.b - 0.5) * 0.05);
+  float ring = bands.x + bands.y + bands.z;
+  vec3 ringColor = galaxySurgeRingColor(bands);
+  color = mix(color, galaxyPalette(0.52 + 0.3 * sin(uSurgeTime * 1.1) + radius), uSurgeCharge * exp(-radius / 0.16) * 0.55);
+  color = mix(color, ringColor, min(1.0, ring) * 0.5);
+  density *= 1.0 + uSurgeMist * ring + uSurgeGlow * exp(-radius / 0.3);
   vec3 light = galaxyTint(color, uSaturation) * density * uLayerGain;
+  // The fronts stay faintly visible between the arms.
+  light += galaxyTint(ringColor, uSaturation) * (ring * ring * edge * uSurgeMist * 0.035 * uLayerGain);
+  if (uSurgeFilaments > 0.0 && radius < uSurgeFilamentReach) light += galaxyPlasma(theta, radius) * (uSurgeFilaments * uLayerGain);
 
   // Nucleus and bar, on the central layer only.
   vec2 barPoint = vec2(cos(uBarAngle) * warped.x + sin(uBarAngle) * warped.y, -sin(uBarAngle) * warped.x + cos(uBarAngle) * warped.y) / uBarSize;
@@ -227,6 +337,9 @@ export const BULGE_FRAGMENT = /* glsl */ `
 uniform float uGain;
 uniform float uSaturation;
 uniform float uHueShift;
+uniform float uSurgeCharge;
+uniform float uSurgeFlash;
+uniform float uSurgeTime;
 varying vec2 vPoint;
 ${PALETTE}
 void main() {
@@ -240,7 +353,63 @@ void main() {
   vec3 color = vec3(1.0, 0.95, 0.86) * inner * 1.5
     + galaxyTint(vec3(1.0, 0.66, 0.3), 0.4 + 0.6 * uSaturation) * body * 0.55
     + galaxyTint(fringe, uSaturation) * outer * 0.1;
+  // SURGE: an overloaded corona whose soft lobes turn slowly while its color runs through the palette.
+  float around = atan(vPoint.y, vPoint.x);
+  float lobes = 0.7 + 0.3 * sin(around * 7.0 + uSurgeTime * 2.3) * sin(around * 3.0 - uSurgeTime * 1.7);
+  float shell = (reach - 0.13 - 0.1 * uSurgeFlash) / 0.11;
+  float corona = uSurgeCharge * (exp(-shell * shell) * lobes * 0.8 + outer * 0.3);
+  color += galaxyTint(galaxyPalette(0.05 + uSurgeTime * 0.21 + reach * 0.5), uSaturation) * corona;
   gl_FragColor = vec4(color * fade * uGain, 1.0);
+}
+`;
+
+// SURGE beams: instanced ribbons from the core that always face the camera.
+export const BEAM_VERTEX = /* glsl */ `
+uniform float uRotation;
+uniform float uRadius;
+uniform float uSurgeTime;
+uniform float uBeamReach;
+uniform float uBeamSweep;
+attribute vec4 aBeam;
+attribute vec4 aBeamLook;
+varying vec2 vBeam;
+varying vec4 vBeamLook;
+void main() {
+  // aBeam: azimuth, tilt out of the disk, length, width. aBeamLook: hue, seed, sweep rate, intensity.
+  float azimuth = aBeam.x + uRotation + aBeamLook.z * uBeamSweep * uSurgeTime;
+  vec3 direction = vec3(cos(azimuth) * cos(aBeam.y), sin(aBeam.y), sin(azimuth) * cos(aBeam.y));
+  // Beams reach full length one after another rather than all at once.
+  float reach = smoothstep(0.0, 1.0, clamp(uBeamReach * 1.4 - 0.4 * aBeamLook.y, 0.0, 1.0));
+  vec3 origin = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec3 axis = (modelViewMatrix * vec4(direction, 0.0)).xyz;
+  vec3 center = origin + axis * (aBeam.z * uRadius * reach * position.x);
+  vec3 side = normalize(cross(axis, center));
+  center += side * (position.y * aBeam.w * uRadius * (0.3 + 0.7 * pow(position.x, 0.6)));
+  gl_Position = projectionMatrix * vec4(center, 1.0);
+  vBeam = position.xy;
+  vBeamLook = aBeamLook;
+}
+`;
+
+export const BEAM_FRAGMENT = /* glsl */ `
+uniform float uGain;
+uniform float uSaturation;
+uniform float uSurgeTime;
+varying vec2 vBeam;
+varying vec4 vBeamLook;
+${PALETTE}
+void main() {
+  float across = vBeam.y * vBeam.y;
+  // A hot thread inside a wide colored shaft.
+  float core = exp(-across * 90.0);
+  float glow = exp(-across * 5.0) * (1.0 - smoothstep(0.4, 1.0, across));
+  // Light thins with distance while pulses of energy travel outward along the shaft.
+  float falloff = pow(1.0 - vBeam.x, 1.4) * smoothstep(0.0, 0.05, vBeam.x);
+  float pulse = 0.72 + 0.28 * sin(vBeam.x * 16.0 - uSurgeTime * 7.0 + vBeamLook.y * 40.0);
+  float breath = 0.85 + 0.15 * sin(uSurgeTime * 3.1 + vBeamLook.y * 17.0);
+  vec3 color = galaxyTint(galaxyPalette(vBeamLook.x + vBeam.x * 0.12), uSaturation);
+  vec3 light = color * glow * 0.55 + mix(color, vec3(1.0), 0.5) * core * 0.9;
+  gl_FragColor = vec4(light * (falloff * pulse * breath * vBeamLook.w * uGain), 1.0);
 }
 `;
 

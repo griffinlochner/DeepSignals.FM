@@ -1,7 +1,9 @@
 import type { AudioReactiveSnapshot } from "../../app/playerTypes";
-import { GALAXY, GALAXY_CAMERA, GALAXY_COLOR, GALAXY_MOTION } from "./galaxyConfig";
+import { GALAXY, GALAXY_CAMERA, GALAXY_COLOR, GALAXY_MOTION, GALAXY_SURGE } from "./galaxyConfig";
+import { createGalaxySurge, updateGalaxySurge } from "./galaxySurge";
 
-export type GalaxyAudio = Partial<Pick<AudioReactiveSnapshot, "isActive" | "smoothedEnergy" | "bass" | "highs">>;
+export type GalaxyAudio = Partial<Pick<AudioReactiveSnapshot,
+  "isActive" | "smoothedEnergy" | "bass" | "highs" | "kickPulseAcceptedEventSequence">>;
 export type GalaxyControls = { isPlaying: boolean; motionEnabled: boolean; reducedMotion: boolean; chromaEnabled?: boolean };
 
 const TAU = Math.PI * 2;
@@ -32,6 +34,9 @@ export function galaxyQuality(width: number, height: number, devicePixelRatio: n
     backgroundStars: compact ? 1400 : 2600,
     mistLayers: compact ? 2 : 3,
     noiseSize: compact ? 128 : 256,
+    surgeBeams: compact ? GALAXY_SURGE.compactBeamCount : GALAXY_SURGE.beamCount,
+    // Compact devices drop the finest octave of the plasma filaments.
+    surgeFilamentDetail: !compact,
   };
 }
 
@@ -60,6 +65,7 @@ export function createGalaxyState() {
     // flow: 0 at rest, 1 while playing. drive: smoothed music energy. speed: radians per second.
     flow: 0, drive: 0, speed: 0, targetSpeed: 0,
     glow: 0, coreGlow: 0, sparkle: 0, chroma: 1,
+    surge: createGalaxySurge(),
   };
 }
 
@@ -84,11 +90,16 @@ export function updateGalaxyState(
     state.flow = 0;
     state.speed = 0;
     state.targetSpeed = 0;
+    updateGalaxySurge(state.surge, dt, false, 0, snapshot);
     return;
   }
   state.flow = damp(state.flow, controls.isPlaying ? 1 : 0, dt, GALAXY_MOTION.flowAttack, GALAXY_MOTION.flowRelease);
+  updateGalaxySurge(state.surge, dt, controls.isPlaying, state.flow, snapshot);
   state.drive = damp(state.drive, energy, dt, GALAXY_MOTION.driveAttack, GALAXY_MOTION.driveRelease);
-  state.targetSpeed = state.flow * (GALAXY_MOTION.idleSpeed + (GALAXY_MOTION.maxSpeed - GALAXY_MOTION.idleSpeed) * state.drive);
+  // A SURGE adds a little spin through the same follower, so it never jolts the rotation.
+  state.targetSpeed = state.flow * (GALAXY_MOTION.idleSpeed
+    + (GALAXY_MOTION.maxSpeed - GALAXY_MOTION.idleSpeed) * state.drive
+    + GALAXY_SURGE.spinBoost * state.surge.phases.glow);
   const previousSpeed = state.speed;
   state.speed += (state.targetSpeed - state.speed) * (1 - Math.exp(-dt * GALAXY_MOTION.speedResponse));
   if (!controls.isPlaying && state.flow < 0.004) {

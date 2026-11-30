@@ -67,6 +67,8 @@ export default function SpiralGalaxyTheme({
           motionTargetSpeed: state.targetSpeed,
           motionSpeed: state.speed,
           travelPosition: state.rotation,
+          surgeCount: state.surge.count,
+          lastSurgeAt: Number.isFinite(state.surge.startedAt) ? state.surge.startedAt : undefined,
         });
         lastTelemetry = now;
       }
