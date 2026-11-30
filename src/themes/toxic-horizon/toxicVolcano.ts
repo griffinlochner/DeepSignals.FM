@@ -106,6 +106,14 @@ export const toxicVolcanoShader = /* glsl */`
     vec3 tint = mix(vec3(0.27, 0.026, 0.52), lively, chroma);
     return mix(tint, toxicEmber() * 1.15, exp(-depth * 9.0) * 0.7);
   }
+  vec3 reactiveMagma(vec3 channel, float depth, float activity) {
+    float heat = clamp(activity * (0.75 + channel.z * 0.4), 0.0, 1.0);
+    vec3 tint = mix(vec3(1.0, 0.02, 0.46), vec3(1.3, 0.10, 0.012), smoothstep(0.15, 0.55, heat));
+    tint = mix(tint, vec3(1.4, 0.60, 0.04), smoothstep(0.45, 0.9, heat));
+    float hotCore = smoothstep(0.70, 1.0, heat);
+    return (tint * (channel.x * 2.4 + channel.y * 0.14) * heat
+      + vec3(1.6, 1.35, 0.9) * channel.x * hotCore * hotCore * 0.75) * (1.0 - 0.55 * depth);
+  }
 
   float toxicBolt(vec2 rel, float angle, float len, float seed, float pixel) {
     vec2 direction = vec2(sin(angle), cos(angle));
@@ -155,6 +163,9 @@ export const toxicVolcanoShader = /* glsl */`
       float glowDistance = length(q * vec2(1.0, 1.25));
       layer.rgb += ember * heat * (exp(-glowDistance * glowDistance / 0.0011) * 0.9 + exp(-glowDistance / 0.035) * 0.10);
       layer.rgb += magma * heat * exp(-glowDistance / 0.09) * 0.05;
+      float craterEnergy = chroma * (colorEnergy * 0.35 + fissureGlow * 0.50 + moltenPulse * 0.85);
+      layer.rgb += (ember * 0.75 + magma * 0.18) * craterEnergy
+        * (exp(-glowDistance * glowDistance / 0.0011) + exp(-glowDistance / 0.05) * 0.12);
 
       // One flame shape: a restrained ambient flicker that the eruption stretches into a fountain.
       float fountainHeight = 0.020 + chroma * (colorEnergy * 0.010 + moltenPulse * 0.006) + eruptionFountain * 0.24;
@@ -207,8 +218,12 @@ export const toxicVolcanoShader = /* glsl */`
       rock += vec3(0.30, 0.26, 0.62) * eruptionLightning * eruptionVisibility * vivid * 0.05 * (0.3 + strata);
       rock += magmaTint(major.z, depth) * (major.x * 2.6 + major.y * 0.12) * glow;
       rock += magmaTint(minor.z, depth) * (minor.x * 1.8 + minor.y * 0.06) * glow;
+      float lavaActivity = chroma * clamp(colorEnergy * 0.6 + fissureGlow * 0.65 + moltenTrail * 0.35, 0.0, 1.0);
+      rock += reactiveMagma(major, depth, lavaActivity) + reactiveMagma(minor, depth, lavaActivity);
       float lip = depth / 0.035;
       rock += ember * heat * exp(-lip * lip) * (1.0 - smoothstep(0.03, 0.06, abs(v.x))) * 0.8;
+      rock += ember * chroma * (fissureGlow * 0.45 + moltenPulse * 0.8)
+        * exp(-lip * lip) * (1.0 - smoothstep(0.03, 0.06, abs(v.x)));
       // Sea mist at the foot matches the far water's horizon blend: no seam where they meet.
       rock = mix(rock, mist, low * 0.95);
       layer = toxicOver(layer, rock, cover);

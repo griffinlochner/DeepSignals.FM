@@ -136,6 +136,8 @@ Toxic Horizon's [eruption module](../src/themes/toxic-horizon/toxicSurge.ts) reu
 
 Toxic Horizon cycles its water hue every 240 seconds of playback with MOTION and CHROMA enabled, independent of audio level; the horizon follows half a cycle apart. CHROMA OFF restores the authored restrained colors and holds the palette clock. A shared audio kick pulse adds purple sky illumination with a fast attack and smooth decay, including in reflections; like the existing color illumination it can react with MOTION OFF, is held on pause, and is suppressed with CHROMA OFF.
 
+The horizon mist varies smoothly with the motion-gated sky clock, with the same atmosphere used at the water seam and in reflections. Existing smoothed energy, bass and kick envelopes illuminate individual lava channels and the crater; the shared kick envelope also brightens selected water crests. These additions are restrained by CHROMA, preserve the existing SURGE envelope, and reuse the existing shaders and reflection bake.
+
 [src/app/sharedChroma.ts](../src/app/sharedChroma.ts) provides `mapSmoothedEnergyToHue` and `applyChromaHueResponse` when a hue-response mapping fits. It is not mandatory for every palette: Tunnel uses coherent color interpolation and Gradient maps bands to CSS filters. Reuse signals/helpers, not a compulsory visual style.
 
 ## Honest FPS telemetry

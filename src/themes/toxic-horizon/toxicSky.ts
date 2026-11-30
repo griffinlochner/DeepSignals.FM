@@ -39,8 +39,12 @@ export const toxicColorShader = /* glsl */`
     float facing = volcanoFacing(d);
     vec3 horizonAway = mix(vec3(0.018, 0.004, 0.036), vec3(0.004) + horizonHue * 0.032, chroma);
     vec3 horizonFacing = mix(vec3(0.20, 0.018, 0.19), vec3(0.018) + horizonHue * 0.182, chroma);
-    vec3 color = mix(horizonAway, horizonFacing, facing);
-    color = mix(color, mix(vec3(0.010, 0.003, 0.026), vec3(0.045, 0.006, 0.07), facing), smoothstep(0.0, 0.04, height));
+    float mistWave = sin(d.x * 11.0 + d.z * 3.0 + skyTime * 0.45);
+    float mistDetail = sin(d.x * 25.0 - d.z * 5.0 - skyTime * 0.32);
+    float mistHeight = max(0.0, height - chroma * (mistWave * 0.0025 + mistDetail * 0.0015));
+    float mistThickness = 0.04 * (1.0 + chroma * (mistWave * 0.22 + mistDetail * 0.10));
+    vec3 color = mix(horizonAway, horizonFacing, facing) * (1.0 + chroma * (mistWave * 0.16 + mistDetail * 0.08));
+    color = mix(color, mix(vec3(0.010, 0.003, 0.026), vec3(0.045, 0.006, 0.07), facing), smoothstep(0.0, mistThickness, mistHeight));
     color = mix(color, vec3(0.006, 0.002, 0.016), smoothstep(0.03, 0.15, height));
     color = mix(color, vec3(0.0025, 0.0015, 0.009), smoothstep(0.13, 0.34, height));
     return mix(color, vec3(0.0008, 0.0008, 0.004), smoothstep(0.30, 0.55, height));

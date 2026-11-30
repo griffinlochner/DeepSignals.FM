@@ -249,6 +249,7 @@ export function createToxicOcean(renderer: THREE.WebGLRenderer, quality: ReturnT
         float slimeIntensity = slime.g;
         slime = mix(slime, waterHue * slimeIntensity * (0.9 + cyanAccent * 0.06 + violetAccent * 0.04), chroma);
         float luminous = 0.42 + chroma * (0.38 + colorEnergy * 0.55 + glintEnergy * 0.3);
+        luminous += skyKick * 0.45 * smoothstep(0.35, 0.85, crest) * (0.25 + 0.75 * cyanAccent);
         vec3 body = mix(vec3(0.0012, 0.008, 0.0035), vec3(0.004, 0.060, 0.018),
           smoothstep(-0.12, 0.2, swellHeight) * 0.7 + crest * 0.3);
         body = mix(body, vec3(0.0012) + waterHue * body.g, chroma);
