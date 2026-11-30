@@ -37,6 +37,7 @@ export const ENVIRONMENT_GROUPS: {
       "neon-hyper-racer",
       "signal-runner",
       "signal-tunnel",
+      "spiral-galaxy",
       "cosmic-nexus",
       "twilight-tides",
       "toxic-horizon",

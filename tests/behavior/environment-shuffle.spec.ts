@@ -42,7 +42,7 @@ test("shuffle pools follow the visible categories, excluding Black, branded and 
   ];
   const experiences = [
     "signal-runner-2", "cosmic-roller-coaster", "alien-megastructure-transit",
-    "neon-hyper-racer", "signal-runner", "signal-tunnel", "cosmic-nexus", "twilight-tides", "toxic-horizon",
+    "neon-hyper-racer", "signal-runner", "signal-tunnel", "spiral-galaxy", "cosmic-nexus", "twilight-tides", "toxic-horizon",
   ];
   expect(getShufflePool("shuffle-depth")).toEqual(depth);
   expect(getShufflePool("shuffle-3d")).toEqual(experiences);
