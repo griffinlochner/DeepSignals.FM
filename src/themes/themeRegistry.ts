@@ -10,6 +10,7 @@ import SignalRunner2Definition from "./signal-runner-2";
 import DeepSignalRunnerDefinition from "./deep-signal-runner";
 import CosmicRollerCoasterDefinition from "./cosmic-roller-coaster";
 import SignalTunnelDefinition from "./signal-tunnel";
+import PsychedelicTunnelDefinition from "./psychedelic-tunnel";
 import AlienMegastructureTransitDefinition from "./alien-megastructure-transit";
 import TwilightTidesDefinition from "./twilight-tides";
 import ToxicHorizonDefinition from "./toxic-horizon";
@@ -26,6 +27,7 @@ export const themeRegistry: ThemeDefinition[] = [
   DeepSignalRunnerDefinition,
   CosmicRollerCoasterDefinition,
   SignalTunnelDefinition,
+  PsychedelicTunnelDefinition,
   AlienMegastructureTransitDefinition,
   TwilightTidesDefinition,
   ToxicHorizonDefinition,

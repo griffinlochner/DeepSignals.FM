@@ -38,6 +38,7 @@ export const ENVIRONMENT_GROUPS: {
       "signal-runner",
       "deep-signal-runner",
       "signal-tunnel",
+      "psychedelic-tunnel",
       "spiral-galaxy",
       "cosmic-nexus",
       "twilight-tides",

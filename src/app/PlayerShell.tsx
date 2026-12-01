@@ -118,6 +118,7 @@ const PUBLIC_PLAYER_ENVIRONMENT_IDS = [
   "deep-signals",
   "cosmic-roller-coaster",
   "signal-tunnel",
+  "psychedelic-tunnel",
   "alien-megastructure-transit",
   "twilight-tides",
   "toxic-horizon",
