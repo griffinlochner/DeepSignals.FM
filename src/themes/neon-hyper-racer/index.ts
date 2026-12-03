@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import NeonHyperRacerTheme from "./NeonHyperRacerTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./NeonHyperRacerTheme");
+const NeonHyperRacerTheme = lazy(loadScene);
 
 const NeonHyperRacerDefinition: ThemeDefinition = {
   id: "neon-hyper-racer",
@@ -8,6 +11,7 @@ const NeonHyperRacerDefinition: ThemeDefinition = {
   className: "theme-neon-hyper-racer",
   performanceTier: "standard",
   Scene: NeonHyperRacerTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

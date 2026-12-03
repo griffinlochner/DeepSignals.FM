@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import PsychedelicTunnelTheme from "./PsychedelicTunnelTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./PsychedelicTunnelTheme");
+const PsychedelicTunnelTheme = lazy(loadScene);
 
 const PsychedelicTunnelDefinition: ThemeDefinition = {
   id: "psychedelic-tunnel",
@@ -8,6 +11,7 @@ const PsychedelicTunnelDefinition: ThemeDefinition = {
   className: "theme-psychedelic-tunnel",
   performanceTier: "enhanced",
   Scene: PsychedelicTunnelTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

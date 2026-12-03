@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import SignalGradientTheme from "./SignalGradientTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./SignalGradientTheme");
+const SignalGradientTheme = lazy(loadScene);
 
 const SignalGradientDefinition: ThemeDefinition = {
   id: "signal-gradient",
@@ -8,6 +11,7 @@ const SignalGradientDefinition: ThemeDefinition = {
   className: "theme-signal-gradient",
   performanceTier: "minimal",
   Scene: SignalGradientTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: false,
   supportsVisualFeed: true,

@@ -2,6 +2,27 @@
   --display: "DeepSignals Ident", "Segoe UI", sans-serif;
 }
 
+.route-loading {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  box-sizing: border-box;
+  color: #b2ffe5;
+  background: #02080a;
+  text-align: center;
+}
+
+.route-loading button {
+  justify-self: center;
+  padding: 0.6rem 1rem;
+  color: inherit;
+  background: #102a2a;
+  border: 1px solid #5ecfb0;
+  cursor: pointer;
+}
+
 @font-face {
   font-family: "DeepSignals Ident";
   src: url("./assets/fonts/chakra-petch/ChakraPetch-SemiBold.ttf")

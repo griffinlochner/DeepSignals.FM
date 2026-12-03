@@ -18,7 +18,7 @@ import { useTrackSignalMetadata } from "../app/useTrackSignalMetadata";
 import type { ThemeVisualFeedFrameProps } from "../themes/themeTypes";
 
 const BRAND_FALLBACK_ARTWORK_URL = publicAssetUrl(
-  "/branding/deepsignals-logo-square.png",
+  "/branding/deepsignals-logo-player.webp",
 );
 
 type VisualFeedWindowProps = {

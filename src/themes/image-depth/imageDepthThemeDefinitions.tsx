@@ -1,12 +1,11 @@
-import type { ComponentType } from "react";
+import { lazy } from "react";
 import type { ThemeDefinition, ThemeSceneProps } from "../themeTypes";
-import { ImageDepthThemeScene } from "./ImageDepthThemeScene";
 import { imageDepthEnvironmentCatalog } from "./environmentCatalog";
 import "./imageDepthThemeSkins.css";
 
 function createImageDepthScene(
   environmentId: string,
-): ComponentType<ThemeSceneProps> {
+): Pick<ThemeDefinition, "Scene" | "loadScene"> {
   const registration = imageDepthEnvironmentCatalog.find(
     (environment) => environment.id === environmentId,
   );
@@ -22,20 +21,25 @@ function createImageDepthScene(
   const asset = registration.asset;
   const scenePreset = registration.productionScenePreset;
 
-  function CatalogBackedImageDepthScene(props: ThemeSceneProps) {
-    return (
-      <ImageDepthThemeScene
-        {...props}
-        sceneId={sceneId}
-        sceneBackdrop={sceneBackdrop}
-        asset={asset}
-        scenePreset={scenePreset}
-        className="image-depth-theme-scene"
-      />
-    );
-  }
+  const loadScene = async () => {
+    const { ImageDepthThemeScene } = await import("./ImageDepthThemeScene");
+    function CatalogBackedImageDepthScene(props: ThemeSceneProps) {
+      return (
+        <ImageDepthThemeScene
+          {...props}
+          sceneId={sceneId}
+          sceneBackdrop={sceneBackdrop}
+          asset={asset}
+          scenePreset={scenePreset}
+          className="image-depth-theme-scene"
+        />
+      );
+    }
 
-  return CatalogBackedImageDepthScene;
+    return { default: CatalogBackedImageDepthScene };
+  };
+
+  return { Scene: lazy(loadScene), loadScene };
 }
 
 export const imageDepthThemeDefinitions: ThemeDefinition[] =
@@ -45,7 +49,7 @@ export const imageDepthThemeDefinitions: ThemeDefinition[] =
     description: environment.description,
     className: `theme-${environment.id} image-depth-theme`,
     performanceTier: "enhanced",
-    Scene: createImageDepthScene(environment.id),
+    ...createImageDepthScene(environment.id),
     supportsChroma: true,
     supportsMotion: true,
     supportsVisualFeed: true,

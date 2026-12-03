@@ -8,12 +8,12 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        notFound: resolve(__dirname, "404.html"),
-        about: resolve(__dirname, "about/index.html"),
-        player: resolve(__dirname, "player/index.html"),
-        submissions: resolve(__dirname, "submissions/index.html"),
-        updates: resolve(__dirname, "updates/index.html"),
+        main: resolve(import.meta.dirname, "index.html"),
+        notFound: resolve(import.meta.dirname, "404.html"),
+        about: resolve(import.meta.dirname, "about/index.html"),
+        player: resolve(import.meta.dirname, "player/index.html"),
+        submissions: resolve(import.meta.dirname, "submissions/index.html"),
+        updates: resolve(import.meta.dirname, "updates/index.html"),
       },
     },
   },

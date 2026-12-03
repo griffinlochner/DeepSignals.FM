@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import MinimalTheme from "./MinimalTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./MinimalTheme");
+const MinimalTheme = lazy(loadScene);
 
 const MinimalDefinition: ThemeDefinition = {
   id: "minimal",
@@ -9,6 +12,7 @@ const MinimalDefinition: ThemeDefinition = {
   className: "theme-minimal",
   performanceTier: "minimal",
   Scene: MinimalTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: false,
   supportsVisualFeed: true,

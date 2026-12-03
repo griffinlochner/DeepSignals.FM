@@ -23,8 +23,8 @@ import type {
   SignalSourceGroup,
 } from "./playerTypes";
 import type { ThemeId, ThemeSceneProps } from "../themes/themeTypes";
-import { preloadImageDepthTextures } from "../themes/image-depth/imageDepthTextureCache";
 import { imageDepthEnvironmentCatalog } from "../themes/image-depth/environmentCatalog";
+import { useLazyThemeScene } from "./useLazyThemeScene";
 import { useAudioAnalysis } from "./useAudioAnalysis";
 import { usePersistentAudioController } from "./usePersistentAudioController";
 import {
@@ -484,6 +484,18 @@ function PlayerShell({ className }: PlayerShellProps) {
   const handleThemeChange = useCallback((themeId: ThemeId) => {
     sceneThemeIdRef.current = themeId;
     setRenderFps({ themeId, value: null });
+    publishRuntimeTestSnapshot({
+      environment: {
+        id: themeId,
+        renderFps: null,
+        motionTargetSpeed: null,
+        motionSpeed: null,
+        travelPosition: null,
+        hue: null,
+        surgeCount: 0,
+        lastSurgeAt: null,
+      },
+    });
     setSelectedThemeId(themeId);
   }, []);
   const shuffleTrack = useMemo(
@@ -571,9 +583,17 @@ function PlayerShell({ className }: PlayerShellProps) {
       return;
     }
 
-    void preloadImageDepthTextures(selectedAsset).catch((error) => {
-      console.warn("Image-depth texture preload failed", error);
-    });
+    let active = true;
+    void import("../themes/image-depth/imageDepthTextureCache")
+      .then(({ preloadImageDepthTextures }) =>
+        active ? preloadImageDepthTextures(selectedAsset) : undefined,
+      )
+      .catch((error) => {
+        console.warn("Image-depth texture preload failed", error);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedThemeId, imageDepthAssetsByThemeId]);
 
   const signals: SignalSource[] = useMemo(
@@ -635,6 +655,8 @@ function PlayerShell({ className }: PlayerShellProps) {
   const activeTheme = useMemo(() => {
     return themeRegistry.find((theme) => theme.id === selectedThemeId);
   }, [selectedThemeId]);
+  const { Scene: SceneComponent, failed: sceneLoadFailed, retry: retryScene } =
+    useLazyThemeScene(activeTheme);
 
   type EnvironmentOptionItem = { id: ThemeId; name: string };
   type EnvironmentOptionGroup = {
@@ -1134,7 +1156,6 @@ function PlayerShell({ className }: PlayerShellProps) {
     return null;
   }
 
-  const SceneComponent = activeTheme.Scene;
   const signalState = !selectedSignalId
     ? "dormant"
     : audioController.playbackStatus === "playing"
@@ -1150,8 +1171,24 @@ function PlayerShell({ className }: PlayerShellProps) {
       data-signal-state={signalState}
     >
       <div className="player-shell__scene" aria-hidden="true">
-        <SceneComponent {...sceneProps} />
+        {SceneComponent ? <SceneComponent {...sceneProps} /> : null}
       </div>
+
+      {!SceneComponent ? (
+        <div className="player-shell__scene-status" role={sceneLoadFailed ? "alert" : "status"}>
+          {sceneLoadFailed ? (
+            <>
+              <span>Environment unavailable. Playback is unaffected.</span>
+              <button type="button" onClick={retryScene}>Retry</button>
+              <button type="button" onClick={() => window.location.reload()}>
+                Reload page (stops playback)
+              </button>
+            </>
+          ) : (
+            <span>Loading environment...</span>
+          )}
+        </div>
+      ) : null}
 
       {audioDebugEnabled ? (
         <AudioAnalysisDiagnostics

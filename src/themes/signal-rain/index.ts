@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import SignalRainTheme from "./SignalRainTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./SignalRainTheme");
+const SignalRainTheme = lazy(loadScene);
 
 const SignalRainDefinition: ThemeDefinition = {
   id: "signal-rain",
@@ -8,6 +11,7 @@ const SignalRainDefinition: ThemeDefinition = {
   className: "theme-signal-rain",
   performanceTier: "standard",
   Scene: SignalRainTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

@@ -10,7 +10,7 @@ const ID = "triplag-darkpsy";
 const STREAM = "https://a3.asurahosting.com/listen/triplag/radio.mp3";
 const EXISTING_STREAM = "https://listen.openstream.co/6517/audio";
 const ART = "https://a3.asurahosting.com/api/station/triplag/art/test.jpg";
-const BRAND = "/branding/deepsignals-logo-square.png";
+const BRAND = "/branding/deepsignals-logo-player.webp";
 const TRACK = "public\\audio\\demo\\illustrator-psychedelic-experience.mp3";
 const fixture = {
   is_online: true,

@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import SpiralGalaxyTheme from "./SpiralGalaxyTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./SpiralGalaxyTheme");
+const SpiralGalaxyTheme = lazy(loadScene);
 
 const SpiralGalaxyDefinition: ThemeDefinition = {
   id: "spiral-galaxy",
@@ -8,6 +11,7 @@ const SpiralGalaxyDefinition: ThemeDefinition = {
   className: "theme-spiral-galaxy",
   performanceTier: "standard",
   Scene: SpiralGalaxyTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

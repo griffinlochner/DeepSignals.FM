@@ -1,10 +1,4 @@
-import ReactivityLabPage from "./experiments/reactivity-lab/ReactivityLabPage";
-import SignalLabPage from "./experiments/signal-lab/SignalLabPage";
-import AboutPage from "./pages/AboutPage";
-import LandingPage from "./pages/LandingPage";
-import PlayerPage from "./pages/PlayerPage";
-import SubmissionsPage from "./pages/SubmissionsPage";
-import UpdatesPage from "./pages/UpdatesPage";
+import { useEffect, useState, type ComponentType } from "react";
 
 function normalizePathname(pathname: string) {
   const withoutIndexHtml = pathname.endsWith("/index.html")
@@ -18,34 +12,76 @@ function normalizePathname(pathname: string) {
   return withoutIndexHtml || "/";
 }
 
-function App() {
+function loadRoute() {
   const pathname = normalizePathname(window.location.pathname);
 
-  if (pathname === "/experiments/reactivity-lab") {
-    return import.meta.env.DEV ? <ReactivityLabPage /> : <LandingPage />;
+  if (import.meta.env.DEV && pathname === "/experiments/reactivity-lab") {
+    return import("./experiments/reactivity-lab/ReactivityLabPage");
   }
 
-  if (pathname === "/experiments/signal-lab") {
-    return import.meta.env.DEV ? <SignalLabPage /> : <LandingPage />;
+  if (import.meta.env.DEV && pathname === "/experiments/signal-lab") {
+    return import("./experiments/signal-lab/SignalLabPage");
   }
 
   if (pathname === "/player") {
-    return <PlayerPage />;
+    return import("./pages/PlayerPage");
   }
 
   if (pathname === "/about") {
-    return <AboutPage />;
+    return import("./pages/AboutPage");
   }
 
   if (pathname === "/submissions") {
-    return <SubmissionsPage />;
+    return import("./pages/SubmissionsPage");
   }
 
   if (pathname === "/updates") {
-    return <UpdatesPage />;
+    return import("./pages/UpdatesPage");
   }
 
-  return <LandingPage />;
+  return import("./pages/LandingPage");
+}
+
+type RouteResult =
+  | { Page: ComponentType; failed: false }
+  | { Page: null; failed: true };
+
+function App() {
+  const [route, setRoute] = useState<RouteResult | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadRoute().then(
+      ({ default: Page }) => {
+        if (active) setRoute({ Page, failed: false });
+      },
+      (error: unknown) => {
+        console.error("Unable to load this page", error);
+        if (active) setRoute({ Page: null, failed: true });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!route) {
+    return <div className="route-loading" role="status">Acquiring signal...</div>;
+  }
+
+  if (route.failed) {
+    return (
+      <main className="route-loading" role="alert">
+        <p>Unable to load this page. A new version may be available.</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Reload page
+        </button>
+      </main>
+    );
+  }
+
+  const { Page } = route;
+  return <Page />;
 }
 
 export default App;

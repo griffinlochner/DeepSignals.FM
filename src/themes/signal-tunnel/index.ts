@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import SignalTunnelTheme from "./SignalTunnelTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./SignalTunnelTheme");
+const SignalTunnelTheme = lazy(loadScene);
 
 const SignalTunnelDefinition: ThemeDefinition = {
   id: "signal-tunnel",
@@ -8,6 +11,7 @@ const SignalTunnelDefinition: ThemeDefinition = {
   className: "theme-signal-tunnel",
   performanceTier: "standard",
   Scene: SignalTunnelTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

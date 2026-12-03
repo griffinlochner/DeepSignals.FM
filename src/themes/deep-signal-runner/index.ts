@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import DeepSignalRunnerTheme from "./DeepSignalRunnerTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./DeepSignalRunnerTheme");
+const DeepSignalRunnerTheme = lazy(loadScene);
 
 const DeepSignalRunnerDefinition: ThemeDefinition = {
   id: "deep-signal-runner",
@@ -8,6 +11,7 @@ const DeepSignalRunnerDefinition: ThemeDefinition = {
   className: "theme-deep-signal-runner",
   performanceTier: "enhanced",
   Scene: DeepSignalRunnerTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

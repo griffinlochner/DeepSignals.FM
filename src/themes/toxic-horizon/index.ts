@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import ToxicHorizonTheme from "./ToxicHorizonTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./ToxicHorizonTheme");
+const ToxicHorizonTheme = lazy(loadScene);
 
 const ToxicHorizonDefinition: ThemeDefinition = {
   id: "toxic-horizon",
@@ -8,6 +11,7 @@ const ToxicHorizonDefinition: ThemeDefinition = {
   className: "theme-toxic-horizon",
   performanceTier: "standard",
   Scene: ToxicHorizonTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

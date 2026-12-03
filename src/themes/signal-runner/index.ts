@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import SignalRunnerTheme from "./SignalRunnerTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./SignalRunnerTheme");
+const SignalRunnerTheme = lazy(loadScene);
 
 const SignalRunnerDefinition: ThemeDefinition = {
   id: "signal-runner",
@@ -8,6 +11,7 @@ const SignalRunnerDefinition: ThemeDefinition = {
   className: "theme-signal-runner",
   performanceTier: "enhanced",
   Scene: SignalRunnerTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

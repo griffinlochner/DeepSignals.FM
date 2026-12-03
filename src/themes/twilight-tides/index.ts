@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import TwilightTidesTheme from "./TwilightTidesTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./TwilightTidesTheme");
+const TwilightTidesTheme = lazy(loadScene);
 
 const TwilightTidesDefinition: ThemeDefinition = {
   id: "twilight-tides",
@@ -8,6 +11,7 @@ const TwilightTidesDefinition: ThemeDefinition = {
   className: "theme-twilight-tides",
   performanceTier: "standard",
   Scene: TwilightTidesTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

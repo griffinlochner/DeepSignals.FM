@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import AlienMegastructureTransitTheme from "./AlienMegastructureTransitTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./AlienMegastructureTransitTheme");
+const AlienMegastructureTransitTheme = lazy(loadScene);
 
 const AlienMegastructureTransitDefinition: ThemeDefinition = {
   id: "alien-megastructure-transit",
@@ -8,6 +11,7 @@ const AlienMegastructureTransitDefinition: ThemeDefinition = {
   className: "theme-alien-megastructure-transit",
   performanceTier: "standard",
   Scene: AlienMegastructureTransitTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

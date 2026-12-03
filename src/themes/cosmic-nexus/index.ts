@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import CosmicNexusTheme from "./CosmicNexusTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./CosmicNexusTheme");
+const CosmicNexusTheme = lazy(loadScene);
 
 const CosmicNexusDefinition: ThemeDefinition = {
   id: "cosmic-nexus",
@@ -9,6 +12,7 @@ const CosmicNexusDefinition: ThemeDefinition = {
   className: "theme-cosmic-nexus",
   performanceTier: "enhanced",
   Scene: CosmicNexusTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,

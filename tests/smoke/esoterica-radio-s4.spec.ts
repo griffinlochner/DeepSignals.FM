@@ -10,7 +10,7 @@ const STREAM = "https://esoterica.servemp3.com:444/listen/psytrance_progressivep
 const OTHER_STREAM = "https://listen.openstream.co/6517/audio";
 const ART = "https://esoterica.servemp3.com:444/api/station/psytrance_progressivepsytrance/art/first";
 const NEXT_ART = "https://esoterica.servemp3.com:444/api/station/psytrance_progressivepsytrance/art/second";
-const BRAND = "/branding/deepsignals-logo-square.png";
+const BRAND = "/branding/deepsignals-logo-player.webp";
 const TRACK = "public\\audio\\demo\\illustrator-psychedelic-experience.mp3";
 const fixture = {
   is_online: true,

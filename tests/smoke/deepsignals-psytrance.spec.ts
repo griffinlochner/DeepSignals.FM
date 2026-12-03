@@ -10,7 +10,7 @@ const API = "https://a6.asurahosting.com/api/nowplaying/764";
 const STREAM = "https://a6.asurahosting.com:7530/radio.mp3";
 const PLAYBACK_STREAM = `${STREAM}?_ic2=1`;
 const ART = "https://a6.asurahosting.com/api/station/deepsignals.fm_psytrance/art/441768eb61a678fb00180412-1793051699.jpg";
-const BRAND = "/branding/deepsignals-logo-square.png";
+const BRAND = "/branding/deepsignals-logo-player.webp";
 const TRACK = "public\\audio\\demo\\illustrator-psychedelic-experience.mp3";
 const ALCHEMYTH_URL = "https://open.spotify.com/artist/0a0snzS1l2QyQN9C3Wd35H";
 const fixture = {

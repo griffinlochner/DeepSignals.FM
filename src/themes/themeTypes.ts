@@ -54,6 +54,7 @@ export type ThemeDefinition = {
   className: string;
   performanceTier: PerformanceTier;
   Scene: React.ComponentType<ThemeSceneProps>;
+  loadScene: () => Promise<{ default: React.ComponentType<ThemeSceneProps> }>;
   VisualFeedFrame?: React.ComponentType<ThemeVisualFeedFrameProps>;
   supportsChroma: boolean;
   supportsMotion: boolean;

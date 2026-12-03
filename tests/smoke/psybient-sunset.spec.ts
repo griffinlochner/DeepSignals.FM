@@ -21,6 +21,7 @@ const STATIONS = [
 ];
 
 async function verifyStationUi(page: Page) {
+  await expect(page.getByLabel("Signal source")).toBeVisible();
   const options = page.locator(
     'select[aria-label="Signal source"] optgroup[label="EXTERNAL SIGNALS"] option',
   );

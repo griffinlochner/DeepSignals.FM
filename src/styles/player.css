@@ -62,6 +62,31 @@
   display: block;
 }
 
+.player-shell__scene-status {
+  position: absolute;
+  right: var(--player-edge-gap);
+  bottom: var(--player-edge-gap);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: min(90vw, 420px);
+  padding: 0.6rem 0.8rem;
+  color: #d8fff7;
+  background: rgba(5, 16, 22, 0.92);
+  border: 1px solid rgba(71, 247, 255, 0.3);
+  font-size: 0.75rem;
+}
+
+.player-shell__scene-status button {
+  color: inherit;
+  background: #102a2a;
+  border: 1px solid #5ecfb0;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
 .player-shell__dock {
   position: absolute;
   left: var(--player-edge-gap);

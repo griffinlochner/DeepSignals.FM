@@ -26,10 +26,10 @@ For Tunnel's independently testable logic, inspect [src/themes/signal-tunnel/tun
 
 ## Register and mount
 
-1. Add a scene and an `index.ts` exporting a `ThemeDefinition`, following [src/themes/signal-tunnel/index.ts](../src/themes/signal-tunnel/index.ts). Declare a stable id, scoped class, performance tier, `Scene`, and meaningful capability flags.
+1. Add a scene and an `index.ts` exporting a `ThemeDefinition`, following [src/themes/signal-tunnel/index.ts](../src/themes/signal-tunnel/index.ts). Declare a stable id, scoped class, performance tier, a dynamic `loadScene` and its `Scene` lazy wrapper, and meaningful capability flags. Do not statically import the scene into its registration or the registry.
 2. Add the definition to `themeRegistry`. Image/depth definitions also use their catalog/presets; follow the image guide.
 3. For public selection, update `PUBLIC_PLAYER_ENVIRONMENT_IDS` in [src/app/PlayerShell.tsx](../src/app/PlayerShell.tsx) and `ENVIRONMENT_GROUPS` in [src/app/environmentSelection.ts](../src/app/environmentSelection.ts). Check optional name overrides and hidden ids. Registry membership alone does not expose an option.
-4. PlayerShell persists selection, resolves `activeTheme`, and renders `<SceneComponent {...sceneProps} />`. Different component types unmount/mount through React; there is no universal keyed factory. Shared-component variants must handle identity changes explicitly.
+4. PlayerShell persists selection, resolves `activeTheme`, and loads only its scene through `useLazyThemeScene` before rendering `<SceneComponent {...sceneProps} />`. The shell and audio stay mounted while loading or on failure; retry is available, and reload is explicitly user initiated because it interrupts playback. Late results must not replace a newer selection. Different component types unmount/mount through React; there is no universal keyed factory. Image-depth variants share one dynamically loaded implementation and the existing selected-texture cache.
 5. Keep shell edits limited to integration. `defaultThemeId` is the registry fallback; `DEFAULT_PLAYER_THEME_ID` is the separate fresh-player default.
 
 The player does not mount floating environment branding or schedule periodic branding overlays. The cycling glyph branding in the player header remains owned by [PublicBrandIdent](../src/components/PublicBrandIdent.tsx), independently of scene rendering.

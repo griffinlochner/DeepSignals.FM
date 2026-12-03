@@ -1,5 +1,8 @@
 import type { ThemeDefinition } from "../themeTypes";
-import CosmicRollerCoasterTheme from "./CosmicRollerCoasterTheme";
+import { lazy } from "react";
+
+const loadScene = () => import("./CosmicRollerCoasterTheme");
+const CosmicRollerCoasterTheme = lazy(loadScene);
 
 const CosmicRollerCoasterDefinition: ThemeDefinition = {
   id: "cosmic-roller-coaster",
@@ -8,6 +11,7 @@ const CosmicRollerCoasterDefinition: ThemeDefinition = {
   className: "theme-cosmic-roller-coaster",
   performanceTier: "standard",
   Scene: CosmicRollerCoasterTheme,
+  loadScene,
   supportsChroma: true,
   supportsMotion: true,
   supportsVisualFeed: true,
