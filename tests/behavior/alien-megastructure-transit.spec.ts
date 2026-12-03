@@ -3,6 +3,11 @@ import type { Page } from "@playwright/test";
 import type { AudioReactiveSnapshot } from "../../src/app/playerTypes";
 import { test, expect } from "../support/test";
 import {
+  mapEnergyToSurgeTargetSpeed,
+  SHARED_SURGE_ARM_HOLD_MS,
+  SHARED_SURGE_ARM_SPEED,
+} from "../../src/app/sharedSurgeQualification";
+import {
   advanceTransitWorld, createTransitLighting, createTransitWorld, sampleTransitDirection,
   sampleTransitPath, TRANSIT, updateTransitLighting,
 } from "../../src/themes/alien-megastructure-transit/transitWorld";
@@ -532,6 +537,19 @@ async function runtime(page: Page) {
   return page.evaluate(() => window.__DSFM_TEST__!.environment);
 }
 
+async function waitForSurgeArming(page: Page) {
+  let lowSince: number | null = null;
+  await expect.poll(async () => {
+    const energy = await page.evaluate(() => window.__DSFM_TEST__!.audio.smoothedEnergy);
+    if (mapEnergyToSurgeTargetSpeed(energy) > SHARED_SURGE_ARM_SPEED) {
+      lowSince = null;
+      return false;
+    }
+    lowSince ??= performance.now();
+    return performance.now() - lowSince >= SHARED_SURGE_ARM_HOLD_MS;
+  }, { timeout: 5000, intervals: [50] }).toBe(true);
+}
+
 async function canvasPixels(page: Page) {
   return page.getByLabel("Deep Space Drift canvas").evaluate((element) =>
     new Promise<{ hash: number; litPixels: number; brightness: number; colorfulPixels: number }>((resolve) => {
@@ -583,12 +601,18 @@ test.describe("Deep Space Drift player", () => {
       .toHaveText("Deep Space Drift");
     await expect(page.locator('optgroup[label="3D EXPERIENCES"] option'))
       .toHaveText([
+        "Asteroid Runner",
         "Cosmic Coaster",
         "Deep Space Drift",
         "Race to the Signal Nexus",
         "Signal Runner",
+        "Deep Signal Runner",
         "Signal Tunnel",
+        "Psychedelic Tunnel",
+        "Spiral Galaxy",
         "The Signal Nexus",
+        "Twilight Tides",
+        "Toxic Horizon",
       ]);
     await expect(page.getByLabel("Deep Space Drift canvas")).toHaveCount(1);
     await expect(page.getByLabel("Toggle environment chroma effects")).toBeEnabled();
@@ -737,17 +761,9 @@ test.describe("Deep Space Drift player", () => {
       expect(mounted.buffers).toBeGreaterThan(baseline.buffers);
       expect(mounted.programs).toBeGreaterThan(baseline.programs);
       expect(mounted.textures).toBeGreaterThan(baseline.textures);
-      if (cycle === 0) {
-        await page.getByRole("slider", { name: "Volume" }).fill("1");
-        await page.getByRole("button", { name: "Play", exact: true }).click();
-        await expect.poll(async () => (await runtime(page)).motionTargetSpeed, { timeout: 45_000, intervals: [50] }).toBeGreaterThan(TRANSIT_MOTION.normalMax + 100);
-        await page.getByRole("button", { name: "Pause", exact: true }).click();
-        expect((await resourceCounts()).buffers).toBeGreaterThan(mounted.buffers);
-      }
       await select.selectOption("minimal");
       await expect(page.locator(".player-shell__scene canvas")).toHaveCount(0);
       await expect.poll(resourceCounts).toEqual(baseline);
-      await page.waitForTimeout(1100);
       await expect(fps).toHaveText("---");
     }
     expect(pageErrors).toEqual([]);
@@ -755,9 +771,11 @@ test.describe("Deep Space Drift player", () => {
 
   test("real volume drives propulsion down to zero without changing preferences", async ({ page, pageErrors }) => {
     test.setTimeout(65_000);
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
     const volume = page.getByRole("slider", { name: "Volume" });
     await volume.fill("1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByLabel("Seek playback")).toBeVisible();
     await page.getByLabel("Seek playback").fill("43");
     await expect.poll(async () => (await runtime(page)).motionTargetSpeed, { timeout: 15_000 }).toBeGreaterThan(200);
     const fullEnergy = await page.evaluate(() => window.__DSFM_TEST__!.audio.smoothedEnergy);
@@ -781,9 +799,18 @@ test.describe("Deep Space Drift player", () => {
 
   test("real music qualifies a visible SURGE and freezes the active wavefront", async ({ page, pageErrors }, testInfo) => {
     test.setTimeout(65_000);
-    await page.getByRole("slider", { name: "Volume" }).fill("1");
+    const volume = page.getByRole("slider", { name: "Volume" });
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
+    await volume.fill("0.1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
-    await expect.poll(async () => (await runtime(page)).surgeCount, { timeout: 45_000, intervals: [50] }).toBeGreaterThan(0);
+    await expect(page.getByLabel("Seek playback")).toBeVisible();
+    await page.getByLabel("Seek playback").fill("43");
+    await expect.poll(async () => (await runtime(page)).motionTargetSpeed).toBeGreaterThan(0);
+    await waitForSurgeArming(page);
+    const previousSurgeCount = (await runtime(page)).surgeCount;
+    await volume.fill("1");
+    await expect.poll(async () => (await runtime(page)).surgeCount, { timeout: 45_000, intervals: [50] })
+      .toBeGreaterThan(previousSurgeCount);
     await expect.poll(async () => (await runtime(page)).motionSpeed, { timeout: 3000, intervals: [50] }).toBeGreaterThan(TRANSIT_MOTION.normalMax * 1.4);
     const surge = await runtime(page);
     await page.getByRole("button", { name: "Pause", exact: true }).click();

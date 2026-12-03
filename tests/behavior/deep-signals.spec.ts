@@ -141,3 +141,28 @@ test("DeepSignals.FM retains audio CHROMA and MOTION controls on desktop and mob
   await expect(page.getByLabel("Toggle environment chroma effects")).toBeChecked();
   expect(pageErrors).toEqual([]);
 });
+
+test("image-depth preload reports failed assets and keeps the player usable", async ({ page, pageErrors }) => {
+  const preloadWarnings: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message.type() === "warning" &&
+      message.text().includes("Image-depth texture preload failed")
+    ) {
+      preloadWarnings.push(message.text());
+    }
+  });
+
+  await page.goto("/player/");
+  await page.route("**/environments/deep-signals/deep-signals.webp", (route) =>
+    route.abort(),
+  );
+  await page.getByLabel("Visual environment").selectOption("deep-signals");
+
+  const sceneCanvas = page.locator(`${sceneSelector} canvas`);
+  await expect(sceneCanvas).toHaveCount(1);
+  await expect(sceneCanvas).toHaveCSS("opacity", "1");
+  await expect.poll(() => preloadWarnings.length).toBeGreaterThan(0);
+  await expect(page.getByLabel("Signal source")).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});

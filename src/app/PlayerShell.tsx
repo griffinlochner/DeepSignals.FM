@@ -571,7 +571,9 @@ function PlayerShell({ className }: PlayerShellProps) {
       return;
     }
 
-    void preloadImageDepthTextures(selectedAsset);
+    void preloadImageDepthTextures(selectedAsset).catch((error) => {
+      console.warn("Image-depth texture preload failed", error);
+    });
   }, [selectedThemeId, imageDepthAssetsByThemeId]);
 
   const signals: SignalSource[] = useMemo(

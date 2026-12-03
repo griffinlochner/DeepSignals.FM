@@ -2,6 +2,11 @@ import { Line3, Matrix4, ShaderLib, Vector3 } from "three";
 import type { BufferGeometry, Material, WebGLRenderer } from "three";
 import { test, expect } from "../support/test";
 import {
+  mapEnergyToSurgeTargetSpeed,
+  SHARED_SURGE_ARM_HOLD_MS,
+  SHARED_SURGE_ARM_SPEED,
+} from "../../src/app/sharedSurgeQualification";
+import {
   advanceTunnel,
   createChamberPointSampler,
   createTunnelSection,
@@ -188,6 +193,19 @@ test("all gateway leaves and lighting freeze with each motion gate and release o
 
 async function runtime(page: Page) {
   return page.evaluate(() => window.__DSFM_TEST__!.environment);
+}
+
+async function waitForSurgeArming(page: Page) {
+  let lowSince: number | null = null;
+  await expect.poll(async () => {
+    const energy = await page.evaluate(() => window.__DSFM_TEST__!.audio.smoothedEnergy);
+    if (mapEnergyToSurgeTargetSpeed(energy) > SHARED_SURGE_ARM_SPEED) {
+      lowSince = null;
+      return false;
+    }
+    lowSince ??= performance.now();
+    return performance.now() - lowSince >= SHARED_SURGE_ARM_HOLD_MS;
+  }, { timeout: 5000, intervals: [50] }).toBe(true);
 }
 
 async function canvasPixels(page: Page) {
@@ -533,6 +551,7 @@ test.describe("Signal Tunnel player", () => {
 
   test("real playback volume reduces analyzed propulsion without changing toggles", async ({ page, pageErrors }) => {
     test.setTimeout(60_000);
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
     const volume = page.getByRole("slider", { name: "Volume" });
     await volume.fill("1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -562,8 +581,18 @@ test.describe("Signal Tunnel player", () => {
 
   test("real demo playback qualifies a surge and freezes it with MOTION OFF", async ({ page, pageErrors }, testInfo) => {
     test.setTimeout(65_000);
+    const volume = page.getByRole("slider", { name: "Volume" });
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
+    await volume.fill("0.1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
-    await expect.poll(async () => (await runtime(page)).surgeCount, { timeout: 45_000, intervals: [100] }).toBeGreaterThan(0);
+    await expect(page.getByLabel("Seek playback")).toBeVisible();
+    await page.getByLabel("Seek playback").fill("43");
+    await expect.poll(async () => (await runtime(page)).motionTargetSpeed).toBeGreaterThan(0);
+    await waitForSurgeArming(page);
+    const previousSurgeCount = (await runtime(page)).surgeCount;
+    await volume.fill("1");
+    await expect.poll(async () => (await runtime(page)).surgeCount, { timeout: 45_000, intervals: [100] })
+      .toBeGreaterThan(previousSurgeCount);
     await expect.poll(async () => (await runtime(page)).motionTargetSpeed, { timeout: 2000, intervals: [50] })
       .toBeGreaterThan(TUNNEL.speed + TUNNEL.maxSpeedBoost);
     await page.locator("label").filter({ hasText: /^Motion$/ }).click();

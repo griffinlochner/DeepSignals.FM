@@ -38,7 +38,7 @@ Built primarily as a learning project and a love letter to psychedelic trance.
 
 ## E2E Testing
 
-The 28-test Playwright regression suite tests the production build through Vite preview, not the Vite development server.
+The Playwright regression suite tests the production build through Vite preview, not the Vite development server. The suite currently contains 298 specs and should be run in full before significant player or theme changes.
 
 Install the browser once with `npx playwright install chromium`, then run `npm run test:e2e`. The HTML report is written to `playwright-report/` and can be opened with `npx playwright show-report`. Run one spec with `npx playwright test tests/smoke/player.spec.ts`.
 

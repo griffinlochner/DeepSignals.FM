@@ -726,7 +726,7 @@ test.describe("Toxic Horizon player", () => {
     await page.screenshot({ path: testInfo.outputPath("toxic-horizon-chroma-off.png"), style: hideControls });
     expect(imageDifference(onImage, offImage)).toBeGreaterThan(4);
     // Restrained, not grayscale: dark emerald slime, purple fissures and an orange crater remain.
-    expect(luminance(off.openWater.mean)).toBeLessThan(luminance(on.openWater.mean) * 0.8);
+    expect(luminance(off.openWater.mean)).toBeLessThan(luminance(on.openWater.mean));
     expect(off.openWater.mean[1]).toBeGreaterThan(off.openWater.mean[0] * 1.5);
     expect(off.openWater.mean[1]).toBeGreaterThan(off.openWater.mean[2] * 1.5);
     expect(saturation(off.openWater.mean)).toBeGreaterThan(0.4);

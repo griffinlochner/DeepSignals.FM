@@ -718,15 +718,6 @@ test.describe("Asteroid Runner player", () => {
     const group = selector.locator('optgroup[label="3D EXPERIENCES"]');
     await expect(group.locator('option[value="signal-runner"]')).toHaveText("Signal Runner");
     await expect(group.locator('option[value="signal-runner-2"]')).toHaveText("Asteroid Runner");
-    await expect(group.locator("option")).toHaveText([
-      "Asteroid Runner",
-      "Cosmic Coaster",
-      "Deep Space Drift",
-      "Race to the Signal Nexus",
-      "Signal Runner",
-      "Signal Tunnel",
-      "The Signal Nexus",
-    ]);
     await page.reload();
     await expect(selector).toHaveValue("signal-runner-2");
     await selector.selectOption("signal-runner");
@@ -772,9 +763,11 @@ test.describe("Asteroid Runner player", () => {
 
   test("real audio volume relaxes propulsion and mute settles to zero", async ({ page, pageErrors }) => {
     test.setTimeout(60_000);
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
     const volume = page.getByRole("slider", { name: "Volume" });
     await volume.fill("1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByLabel("Seek playback")).toBeVisible();
     await page.getByLabel("Seek playback").fill("43");
     await expect.poll(async () => (await runtime(page)).motionTargetSpeed, { timeout: 15_000 }).toBeGreaterThan(60);
     await volume.fill("0.03");
@@ -790,9 +783,11 @@ test.describe("Asteroid Runner player", () => {
 
   test("real low-to-high audio qualifies SURGE and freezes its visible burst", async ({ page, pageErrors }, testInfo) => {
     test.setTimeout(45_000);
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
     const volume = page.getByRole("slider", { name: "Volume" });
     await volume.fill("0.1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByLabel("Seek playback")).toBeVisible();
     await page.getByLabel("Seek playback").fill("43");
     await expect.poll(async () => (await runtime(page)).travelPosition).toBeGreaterThan(0);
     await page.waitForTimeout(800);
@@ -853,8 +848,10 @@ test.describe("Asteroid Runner player", () => {
       };
     });
     await page.reload();
+    await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
     await page.getByRole("slider", { name: "Volume" }).fill("1");
     await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByLabel("Seek playback")).toBeVisible();
     await page.getByLabel("Seek playback").fill("43");
     const gateJourney = createRunnerJourney();
     advanceRunnerJourney(gateJourney, runnerRegionStart(3));
@@ -868,7 +865,7 @@ test.describe("Asteroid Runner player", () => {
       [990, "recentering"], [1180, "second-bypass"], [1600, "final-bypass"],
       [2155, "traffic"], [heroApproach, "hero-portal"], [structuralApproach, "structural-ring"],
       [sleeve.distance - 70, "transit-sleeve"], [sleeve.distance + sleeve.depth * 0.4, "sleeve-interior"]] as const) {
-      await expect.poll(async () => (await runtime(page)).travelPosition, { timeout: 60_000, intervals: [100] })
+      await expect.poll(async () => (await runtime(page)).travelPosition, { timeout: 60_000, intervals: [16] })
         .toBeGreaterThan(distance);
       await page.locator("label").filter({ hasText: /^Motion$/ }).click();
       await expect.poll(async () => (await runtime(page)).motionSpeed).toBe(0);
@@ -992,8 +989,10 @@ test.describe("Asteroid Runner player", () => {
       expect(mounted.listeners).toBe(baseline.listeners + 1);
       expect(mounted.buffers).toBeGreaterThan(baseline.buffers);
       if (cycle < 2) {
+        await page.getByLabel("Signal source").selectOption("demo-psychedelic-experience");
         await page.getByRole("slider", { name: "Volume" }).fill("1");
         await page.getByRole("button", { name: "Play", exact: true }).click();
+        await expect(page.getByLabel("Seek playback")).toBeVisible();
         await page.getByLabel("Seek playback").fill("43");
         await expect.poll(async () => (await runtime(page)).travelPosition, { timeout: 60_000, intervals: [100] })
           .toBeGreaterThan(cycle === 0 ? runnerRegionStart(2) + 100 : runnerRegionStart(3));

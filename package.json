@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test:runtime": "tsx scripts/test-environment-runtime.ts",
+    "test:image-depth-texture-cache": "tsx scripts/test-image-depth-texture-cache.ts",
     "test:hirschmilch-metadata": "tsx scripts/test-hirschmilch-metadata.ts",
     "test:hirschmilch-worker": "npm --prefix workers/hirschmilch-metadata test",
     "test:psybrazil-metadata": "tsx scripts/test-psybrazil-metadata.ts",

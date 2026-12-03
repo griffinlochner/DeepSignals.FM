@@ -7,7 +7,8 @@ type ImageDepthTexturePair = {
 };
 
 const textureLoader = new THREE.TextureLoader();
-const texturePairPromises = new Map<string, Promise<ImageDepthTexturePair>>();
+
+export type ImageDepthTextureLoader = (url: string) => Promise<THREE.Texture>;
 
 function textureCacheKey(asset: ImageDepthAsset) {
   return `${asset.id}|${asset.colorImageUrl}|${asset.depthMapUrl}`;
@@ -19,46 +20,75 @@ function loadTexture(url: string) {
   });
 }
 
-function getOrCreateTexturePairPromise(asset: ImageDepthAsset) {
-  const key = textureCacheKey(asset);
-  const cached = texturePairPromises.get(key);
+export function createImageDepthTextureCache(loadTexture: ImageDepthTextureLoader) {
+  const texturePairPromises = new Map<string, Promise<ImageDepthTexturePair>>();
 
-  if (cached) {
-    return cached;
+  function getOrCreateTexturePairPromise(asset: ImageDepthAsset) {
+    const key = textureCacheKey(asset);
+    const cached = texturePairPromises.get(key);
+
+    if (cached) {
+      return cached;
+    }
+
+    const promise = Promise.allSettled([
+      loadTexture(asset.colorImageUrl),
+      loadTexture(asset.depthMapUrl),
+    ])
+      .then((results) => {
+        if (results[0].status === "rejected" || results[1].status === "rejected") {
+          for (const result of results) {
+            if (result.status === "fulfilled") {
+              result.value.dispose();
+            }
+          }
+          const failedResult =
+            results[0].status === "rejected" ? results[0] : results[1];
+          if (failedResult.status === "rejected") {
+            throw failedResult.reason;
+          }
+          throw new Error("Image-depth texture load failed");
+        }
+
+        const colorTexture = results[0].value;
+        const depthTexture = results[1].value;
+
+        colorTexture.colorSpace = THREE.SRGBColorSpace;
+        colorTexture.minFilter = THREE.LinearFilter;
+        colorTexture.magFilter = THREE.LinearFilter;
+        colorTexture.generateMipmaps = false;
+
+        depthTexture.minFilter = THREE.LinearFilter;
+        depthTexture.magFilter = THREE.LinearFilter;
+        depthTexture.generateMipmaps = false;
+
+        return {
+          colorTexture,
+          depthTexture,
+        };
+      })
+      .catch((error) => {
+        texturePairPromises.delete(key);
+        throw error;
+      });
+
+    texturePairPromises.set(key, promise);
+    return promise;
   }
 
-  const promise = Promise.all([
-    loadTexture(asset.colorImageUrl),
-    loadTexture(asset.depthMapUrl),
-  ])
-    .then(([colorTexture, depthTexture]) => {
-      colorTexture.colorSpace = THREE.SRGBColorSpace;
-      colorTexture.minFilter = THREE.LinearFilter;
-      colorTexture.magFilter = THREE.LinearFilter;
-      colorTexture.generateMipmaps = false;
-
-      depthTexture.minFilter = THREE.LinearFilter;
-      depthTexture.magFilter = THREE.LinearFilter;
-      depthTexture.generateMipmaps = false;
-
-      return {
-        colorTexture,
-        depthTexture,
-      };
-    })
-    .catch((error) => {
-      texturePairPromises.delete(key);
-      throw error;
-    });
-
-  texturePairPromises.set(key, promise);
-  return promise;
+  return {
+    preloadImageDepthTextures(asset: ImageDepthAsset) {
+      return getOrCreateTexturePairPromise(asset).then(() => undefined);
+    },
+    getImageDepthTexturePair(asset: ImageDepthAsset) {
+      return getOrCreateTexturePairPromise(asset);
+    },
+  };
 }
 
-export function preloadImageDepthTextures(asset: ImageDepthAsset) {
-  return getOrCreateTexturePairPromise(asset).then(() => undefined);
-}
+const imageDepthTextureCache = createImageDepthTextureCache(loadTexture);
 
-export function getImageDepthTexturePair(asset: ImageDepthAsset) {
-  return getOrCreateTexturePairPromise(asset);
-}
+export const preloadImageDepthTextures =
+  imageDepthTextureCache.preloadImageDepthTextures;
+export const getImageDepthTexturePair =
+  imageDepthTextureCache.getImageDepthTexturePair;

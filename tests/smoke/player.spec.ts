@@ -73,19 +73,30 @@ test("Hirschmilch metadata uses the Worker and leaves audio controls independent
 }) => {
   const requestedUrls: string[] = [];
   page.on("request", (request) => requestedUrls.push(request.url()));
-  await page.route("**/metadata?channel=psytrance", (route) =>
-    route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-        channelId: "psytrance",
-        trackId: "123",
-        artist: "Worker Artist",
-        title: "Worker Track",
+  await page.route(
+    (url) =>
+      url.pathname.endsWith("/metadata") &&
+      url.searchParams.get("channel") === "psytrance",
+    (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          channelId: "psytrance",
+          trackId: "123",
+          artist: "Worker Artist",
+          title: "Worker Track",
+        }),
       }),
-    }),
   );
 
   await page.getByLabel("Signal source").selectOption("hirschmilch-psytrance");
+  await expect.poll(() =>
+    requestedUrls.some((url) => {
+      const requestUrl = new URL(url);
+      return requestUrl.pathname.endsWith("/metadata") &&
+        requestUrl.searchParams.get("channel") === "psytrance";
+    }),
+  ).toBe(true);
   await expect(page.locator(".track-marquee__live")).toHaveText(
     "Worker Artist — Worker Track",
   );
