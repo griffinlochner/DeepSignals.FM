@@ -6,6 +6,11 @@ const azuraCastConfig = createAzuraCastNowPlayingConfig('deepsignals-psytrance',
   streamUrl: 'https://a6.asurahosting.com:7530/radio.mp3',
 })
 
+const playlistSourceLinks = new Map([
+  ['Mittai Music', { url: 'https://mittaimusic.bandcamp.com/', label: 'Mittai Music' }],
+  ['Snee-Nee-Iq', { url: 'https://snee-nee-iq.bandcamp.com/music', label: 'Snee-Nee-Iq' }],
+  ['Ektoplazm — Psytrance Rotation', { url: 'https://ektoplazm.com/', label: 'ektoplazm.com' }],
+])
 const psykoTrancePlaylist = 'Psyko-Trance Records'
 const elvispekerLink = { url: 'https://open.spotify.com/artist/3I7Knrh3dU2J2HM2dbef4u', label: 'Elvispeker on Spotify' }
 const trisceleLink = { url: 'https://open.spotify.com/artist/4SKBU6Dzedns3sfF71cKRh', label: 'Triscele on Spotify' }
@@ -41,13 +46,12 @@ export const DEEPSIGNALS_NOW_PLAYING_CONFIG = {
       : undefined
     const artist = snapshot.metadata.artist?.trim().toLowerCase() ?? ''
     const title = snapshot.metadata.title.trim().toLowerCase()
-    const sourceLink = playlist === 'Mittai Music'
-      ? { url: 'https://mittaimusic.bandcamp.com/', label: 'Mittai Music' }
-      : playlist === 'Ektoplazm — Psytrance Rotation'
-        ? { url: 'https://ektoplazm.com/', label: 'ektoplazm.com' }
-        : typeof playlist === 'string' && playlist.trim().toLowerCase() === psykoTrancePlaylist.toLowerCase()
+    const sourceLink = typeof playlist === 'string'
+      ? playlistSourceLinks.get(playlist)
+        ?? (playlist.trim().toLowerCase() === psykoTrancePlaylist.toLowerCase()
           ? psykoTranceTracks.get(artist)?.get(title) ?? psykoTranceArtists.get(artist)
-          : undefined
+          : undefined)
+      : undefined
     if (!sourceLink) return snapshot
 
     return {

@@ -75,8 +75,9 @@ test("DeepSignals polls faster without HTTP caching while shared AzuraCast defau
 test("DeepSignals playlist attribution uses exact matches without changing song metadata or shared parsing", () => {
   const cases = [
     { playlist: "Mittai Music", sourceLink: { url: "https://mittaimusic.bandcamp.com/", label: "Mittai Music" } },
+    { playlist: "Snee-Nee-Iq", sourceLink: { url: "https://snee-nee-iq.bandcamp.com/music", label: "Snee-Nee-Iq" } },
     { playlist: "Ektoplazm — Psytrance Rotation", sourceLink: { url: "https://ektoplazm.com/", label: "ektoplazm.com" } },
-    ...["", undefined, null, "Psytrance rotation", "mittai music", "Mittai Music ", "Ektoplazm - Psytrance Rotation"]
+    ...["", undefined, null, "Psytrance rotation", "mittai music", "Mittai Music ", "snee-nee-iq", "Snee-Nee-Iq ", "Ektoplazm - Psytrance Rotation"]
       .map((playlist) => ({ playlist, sourceLink: undefined })),
   ];
   const baseline = DEEPSIGNALS_NOW_PLAYING_CONFIG.parse(fixture)!;
@@ -279,6 +280,12 @@ test.describe("DeepSignals production and development station", () => {
       { playlist: "Psyko-Trance Records", artist: "AlcheMyth", url: ALCHEMYTH_URL, label: "AlcheMyth on Spotify" },
       { playlist: "Psyko-Trance Records", artist: "Another Artist", url: "https://deepsignals.fm/", label: undefined },
       { playlist: "Other playlist", artist: "AlcheMyth", url: "https://deepsignals.fm/", label: undefined },
+      { playlist: "Snee-Nee-Iq", artist: "Snee-Nee-Iq", url: "https://snee-nee-iq.bandcamp.com/music", label: "Snee-Nee-Iq" },
+      { playlist: "Other playlist", artist: "Snee-Nee-Iq", url: "https://deepsignals.fm/", label: undefined },
+      { playlist: "Mittai Music", artist: "Snee-Nee-Iq", url: "https://mittaimusic.bandcamp.com/", label: "Mittai Music" },
+      { playlist: undefined, artist: "Snee-Nee-Iq", url: "https://deepsignals.fm/", label: undefined },
+      { playlist: "Snee-Nee-Iq", artist: "Another Artist", url: "https://snee-nee-iq.bandcamp.com/music", label: "Snee-Nee-Iq" },
+      { playlist: "Mittai Music", artist: "AlcheMyth", url: "https://mittaimusic.bandcamp.com/", label: "Mittai Music" },
       { playlist: "  psyko-trance records  ", artist: " alCHEMYTH ", url: ALCHEMYTH_URL, label: "AlcheMyth on Spotify" },
       { playlist: "Mittai Music", artist: "AlcheMyth", url: "https://mittaimusic.bandcamp.com/", label: "Mittai Music" },
       { playlist: "Psyko-Trance Records", artist: "AlcheMyth", url: ALCHEMYTH_URL, label: "AlcheMyth on Spotify" },
