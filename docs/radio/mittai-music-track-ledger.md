@@ -1,6 +1,6 @@
 # Mittai Music Track Ledger
 
-DSFM is currently airing 25 tracks from Mittai Music with permission.
+DSFM is currently airing 26 tracks from Mittai Music with permission.
 
 ## Tracks
 
@@ -14,18 +14,19 @@ DSFM is currently airing 25 tracks from Mittai Music with permission.
 8. Edison - Virtual Vibrations
 9. Inner Coma - Freak
 10. Inner Coma - Pata Negra
-11. Mokiru - Thought Collapse
-12. Nabhit - Backstabbers
-13. Nabhit - Ez Pz
-14. Nabhit - Uncut Vibes
-15. Nibiru, Astroalien & Acajou - Technological Progress
-16. Nibiru - Antimatter
-17. Nibiru - Neon
-18. Nibiru & Swoopaloops - Cosmic Echo
-19. Nost - Warp Technique
-20. Paralocks - Full Acceptance
-21. Sonic System - Only Ur Rules
-22. Spirituvel - Last Man Standing
-23. Vox Fabri - Nosferatu
-24. Vox Fabri - Sounds of Zealandia
-25. Vox Fabri - Viva La Revolución
+11. Inner Coma & Pastor John - digital parasite
+12. Mokiru - Thought Collapse
+13. Nabhit - Backstabbers
+14. Nabhit - Ez Pz
+15. Nabhit - Uncut Vibes
+16. Nibiru, Astroalien & Acajou - Technological Progress
+17. Nibiru - Antimatter
+18. Nibiru - Neon
+19. Nibiru & Swoopaloops - Cosmic Echo
+20. Nost - Warp Technique
+21. Paralocks - Full Acceptance
+22. Sonic System - Only Ur Rules
+23. Spirituvel - Last Man Standing
+24. Vox Fabri - Nosferatu
+25. Vox Fabri - Sounds of Zealandia
+26. Vox Fabri - Viva La Revolución

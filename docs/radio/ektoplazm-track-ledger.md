@@ -2,7 +2,7 @@
 
 **Hosting:** AzuraCast on Asura Hosting | **Playlist:** `Ektoplazm — Psytrance Rotation`
 
-**37 previously documented releases (275 track entries), plus 40 source tracklists below (300 listed tracks).** Last checked: 2026-11-11. These are ledger counts, not a verified live or unique MP3 count: tracks may be absent, removed, or represented under multiple releases. The original 39 filenames are screenshot-confirmed; the prior 236 tracks added at the operator's direction are assumed uploaded, with filenames normalized from Ektoplazm tracklists and not checked against AzuraCast. The operator reports that generally most or all tracks from some source-listed releases are used, but individual station inclusion and filenames are unverified and some tracks may not be used.
+**37 previously documented releases (274 track entries), plus 45 source tracklists below (346 listed tracks).** Last checked: 2026-12-05. These are ledger counts, not a verified live or unique MP3 count: tracks may be absent, removed, or represented under multiple releases. The original 39 filenames are screenshot-confirmed; the prior 236 tracks added at the operator's direction are assumed uploaded, with filenames normalized from Ektoplazm tracklists and not checked against AzuraCast. The operator reports that generally most or all tracks from some source-listed releases are used, but individual station inclusion and filenames are unverified and some tracks may not be used.
 
 Release details apply to every row beneath them. Titles follow Ektoplazm; H1-H3 remain disputed, not corrections to uploaded metadata. Evidence links point to each release's license statement below its downloads.
 
@@ -472,7 +472,6 @@ Release details apply to every row beneath them. Titles follow Ektoplazm; H1-H3 
 
 | Uploaded filename | Artist - track title |
 | --- | --- |
-| `01_-_re_set_-_eve.mp3` | Re_Set - Eve |
 | `02_-_sonork_-_decameron.mp3` | Sonork - Decameron |
 | `03_-_sourone_-_cheesy_dimension.mp3` | SourOne - Cheesy Dimension |
 | `04_-_qawabeat_-_furama_(jungle_haze_remix).mp3` | Qawabeat - Furama (Jungle Haze Remix) |
@@ -1215,6 +1214,95 @@ Release details apply to every row beneath them. Titles follow Ektoplazm; H1-H3 
 | `08_-_agressive_mood_-_pineal_waveforms.mp3` | Agressive Mood - Pineal Waveforms |
 | `09_-_neosapiens_-_any_form.mp3` | NeoSapiens - Any Form |
 
+## Various artists - Digital Obscure (12 source-listed tracks)
+
+- **Source:** [Ektoplazm][digital-obscure]
+- **License:** [CC BY-NC-SA 4.0][by-nc-sa] ([evidence][digital-obscure])
+- **Tracklist note:** source tracks 01, Illegal Robot Factory - Intro, and 09, Digital Mind Terror - Dreamstate, are omitted at the operator's request.
+
+| Normalized filename (unverified) | Artist - track title |
+| --- | --- |
+| `02_-_fyzz_-_trancelator.mp3` | Fyzz - Trancelator |
+| `03_-_acid_bubble_-_digital_obscure.mp3` | Acid Bubble - Digital Obscure |
+| `04_-_nuga_-_the_gates_of_afterlife.mp3` | Nuga - The Gates Of Afterlife |
+| `05_-_wired_to_the_moon_-_love_you_motorbaby.mp3` | Wired To The Moon - Love You Motorbaby |
+| `06_-_fraktal_arabesque_-_somewhere_into_the_wormhole_network.mp3` | Fraktal Arabesque - Somewhere Into The Wormhole Network |
+| `07_-_psytuga_-_vertigo.mp3` | Psytuga - Vertigo |
+| `08_-_zamot_-_wrath_of_the_dead.mp3` | Zamot - Wrath Of The Dead |
+| `10_-_kashis_-_strange_patterns.mp3` | Kashis - Strange Patterns |
+| `11_-_yuppi_-_en_la_rumbla_cosmica.mp3` | Yuppi - En La Rumbla Cosmica |
+| `12_-_shunpo_-_why_not_both.mp3` | Shunpo - Why Not Both |
+| `13_-_keluk_-_zefafaz.mp3` | Keluk - Zefafaz |
+| `14_-_utu_-_return_the_slab.mp3` | Utu - Return The Slab |
+
+## Various artists - Sonic Shamans Vol. II (17 source-listed tracks)
+
+- **Source:** [Ektoplazm][sonic-shamans-vol-ii]
+- **License:** [CC BY-NC-ND 4.0][by-nc-nd] ([evidence][sonic-shamans-vol-ii])
+
+| Normalized filename (unverified) | Artist - track title |
+| --- | --- |
+| `01_-_overdream_-_skip_sick!.mp3` | Overdream - Skip Sick! |
+| `02_-_goch_-_falling_stone.mp3` | Goch - Falling Stone |
+| `03_-_low_rezolution__zamurah_-_melt_resin.mp3` | Low Rezolution & Zamurah - Melt Resin |
+| `04_-_griboz_-_trip_in_the_astral.mp3` | Griboz - Trip In The Astral |
+| `05_-_digital_hellmouth_vs_noized_-_digital_noize.mp3` | Digital Hellmouth vs Noized - Digital Noize |
+| `06_-_distorted_forest_-_deep_creep.mp3` | Distorted Forest - Deep Creep |
+| `07_-_digitalx_-_deceptive_gods.mp3` | DigitalX - Deceptive Gods |
+| `08_-_agh0ri_tantrik_-_khooni_khopdi_(remix).mp3` | aGh0Ri TanTriK - Khooni Khopdi (Remix) |
+| `09_-_mythorlogic_-_troll.mp3` | Mythorlogic - Troll |
+| `10_-_agressive_mood_vs_morbus_-_blast_wave.mp3` | Agressive Mood vs Morbus - Blast Wave |
+| `11_-_dev_-_temple_thesis.mp3` | DeV - Temple Thesis |
+| `12_-_pupsidelic_-_killer_instinct.mp3` | Pupsidelic - Killer Instinct |
+| `13_-_abduction_investigaters_vs_saga_-_devine_mother_energy.mp3` | Abduction Investigaters vs Saga - Devine Mother Energy |
+| `14_-_parasite_-_planetary_shift.mp3` | Parasite - Planetary Shift |
+| `15_-_cyberbaba_-_elephant_shrew_the_nutcore.mp3` | CyberBaba - Elephant Shrew The Nutcore |
+| `16_-_agh0ri_tantrik_-_in_memory_of_cosmic_iron.mp3` | aGh0Ri TanTriK - In Memory Of Cosmic Iron |
+| `17_-_mongust_-_universe.mp3` | Mongust - Universe |
+
+## Various artists - Djurniverse Festival (8 source-listed tracks)
+
+- **Source:** [Ektoplazm][djurniverse-festival]
+- **License:** linked [CC BY 4.0][by] ([evidence][djurniverse-festival]); **Needs verification**. The page says "for noncommercial usage," which conflicts with the linked license.
+- **Tracklist note:** source tracks 01, Ctrl-Alt-Chillout - Around The Djurniverse, and 05, Psychotici Inordinatio - Hur Gör Djur, are omitted at the operator's request.
+
+| Normalized filename (unverified) | Artist - track title |
+| --- | --- |
+| `02_-_glazed_pots_vs_romeroz_-_mustardman.mp3` | Glazed Pots vs Romeroz - Mustardman |
+| `03_-_skyhigh_pirates__entropy_-_computer_conspiracy.mp3` | Skyhigh Pirates & Entropy - Computer Conspiracy |
+| `04_-_senang_-_fractal_shadows.mp3` | Senang - Fractal Shadows |
+| `06_-_roswell_-_holographic_universe_(gollu_remix).mp3` | Roswell - Holographic Universe (Gollu Remix) |
+| `07_-_electrypnose__umber_vamber__phagos_sonus__twisted_kala_-_all_together.mp3` | Electrypnose, Umber Vamber, Phagos Sonus & Twisted Kala - All Together |
+| `08_-_spatium_minusculus_-_scandinavian_pony.mp3` | Spatium Minusculus - Scandinavian Pony |
+| `09_-_viatoxik_-_coolups.mp3` | Viatoxik - CoolUps |
+| `10_-_kaikkialla_-_sentire_futurum.mp3` | Kaikkialla - Sentire Futurum |
+
+## Rose Red Flechette - Violence/Vacuity (1 source-listed track)
+
+- **Source:** [Ektoplazm][violence-vacuity]
+- **License:** [CC BY-NC-SA 4.0][by-nc-sa] ([evidence][violence-vacuity])
+
+| Normalized filename (unverified) | Track title |
+| --- | --- |
+| `04_-_rose_red_flechette_-_not_real.mp3` | Not Real |
+
+## Various artists - Nyctohylophobia (8 source-listed tracks)
+
+- **Source:** [Ektoplazm][nyctohylophobia]
+- **License:** [CC BY-NC 4.0][by-nc] ([evidence][nyctohylophobia])
+- **Tracklist note:** source tracks 01, Erot - Table Of Contents (Intro), and 03, Mutalisk - Tree Fiddy, are omitted at the operator's request.
+
+| Normalized filename (unverified) | Artist - track title |
+| --- | --- |
+| `02_-_glazed_pots_-_in_tha_hood.mp3` | Glazed Pots - In Tha Hood |
+| `04_-_dar_kapo_-_jungle_ka_mangal.mp3` | Dar Kapo - Jungle Ka Mangal |
+| `05_-_drury_nevil__ordo_ab_chao_-_first_session.mp3` | Drury Nevil & Ordo Ab Chao - First Session |
+| `06_-_romeroz_-_secret_societies.mp3` | Romeroz - Secret Societies |
+| `07_-_cyko_-_face_the_dark.mp3` | Cyko - Face The Dark |
+| `08_-_gompa_nubra_-_searching_for_mermaids.mp3` | Gompa Nubra - Searching For Mermaids |
+| `09_-_pixie_trap_-_fucking_b!tch!!!.mp3` | Pixie Trap - Fucking B!tch!!! |
+| `10_-_mirror_me_-_harsh_noise_music_box.mp3` | Mirror Me - Harsh Noise Music Box |
+
 ## Other verification notes
 
 - **Needs verification - playlist:** `Psytrance rotation` is operator-reported; assignments are not shown in the screenshots.
@@ -1304,6 +1392,11 @@ Release details apply to every row beneath them. Titles follow Ektoplazm; H1-H3 
 [nokturnal-wonderland-the-labyrinth]: https://ektoplazm.com/free-music/nokturnal-wonderland-the-labyrinth
 [gods-food]: https://ektoplazm.com/free-music/gods-food
 [tales-from-a-lost-reality]: https://ektoplazm.com/free-music/tales-from-a-lost-reality
+[digital-obscure]: https://ektoplazm.com/free-music/digital-obscure
+[sonic-shamans-vol-ii]: https://ektoplazm.com/free-music/sonic-shamans-vol-ii
+[djurniverse-festival]: https://ektoplazm.com/free-music/djurniverse-festival
+[violence-vacuity]: https://ektoplazm.com/free-music/rose-red-flechette-violencevacuity
+[nyctohylophobia]: https://ektoplazm.com/free-music/nyctohylophobia
 [by-nc-sa]: https://creativecommons.org/licenses/by-nc-sa/4.0/
 [by-nc-nd]: https://creativecommons.org/licenses/by-nc-nd/4.0/
 [by-nc]: https://creativecommons.org/licenses/by-nc/4.0/
