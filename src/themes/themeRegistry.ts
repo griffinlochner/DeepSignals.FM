@@ -17,6 +17,7 @@ import AlienMegastructureTransitDefinition from "./alien-megastructure-transit";
 import TwilightTidesDefinition from "./twilight-tides";
 import ToxicHorizonDefinition from "./toxic-horizon";
 import SpiralGalaxyDefinition from "./spiral-galaxy";
+import EventHorizonDefinition from "./event-horizon";
 
 export const themeRegistry: ThemeDefinition[] = [
   MinimalDefinition,
@@ -36,6 +37,7 @@ export const themeRegistry: ThemeDefinition[] = [
   TwilightTidesDefinition,
   ToxicHorizonDefinition,
   SpiralGalaxyDefinition,
+  EventHorizonDefinition,
   ...imageDepthThemeDefinitions,
 ];
 

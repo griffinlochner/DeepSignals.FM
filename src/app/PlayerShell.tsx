@@ -125,6 +125,7 @@ const PUBLIC_PLAYER_ENVIRONMENT_IDS = [
   "twilight-tides",
   "toxic-horizon",
   "spiral-galaxy",
+  "event-horizon",
 ] as const;
 const publicPlayerEnvironmentIds = new Set<string>(
   PUBLIC_PLAYER_ENVIRONMENT_IDS,

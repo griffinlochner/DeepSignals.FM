@@ -42,6 +42,7 @@ export const ENVIRONMENT_GROUPS: {
       "signal-tunnel",
       "psychedelic-tunnel",
       "spiral-galaxy",
+      "event-horizon",
       "cosmic-nexus",
       "twilight-tides",
       "toxic-horizon",
