@@ -3,6 +3,7 @@ import CosmicNexusDefinition from "./cosmic-nexus";
 import { imageDepthThemeDefinitions } from "./image-depth/imageDepthThemeDefinitions";
 import MinimalDefinition from "./minimal";
 import NeonHyperRacerDefinition from "./neon-hyper-racer";
+import StormChaserDefinition from "./storm-chaser";
 import SignalGradientDefinition from "./signal-gradient";
 import SignalRainDefinition from "./signal-rain";
 import SignalRunnerDefinition from "./signal-runner";
@@ -22,6 +23,7 @@ export const themeRegistry: ThemeDefinition[] = [
   SignalRainDefinition,
   CosmicNexusDefinition,
   NeonHyperRacerDefinition,
+  StormChaserDefinition,
   SignalRunnerDefinition,
   SignalRunner2Definition,
   DeepSignalRunnerDefinition,

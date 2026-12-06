@@ -108,6 +108,7 @@ const PUBLIC_PLAYER_ENVIRONMENT_IDS = [
   "signal-rain",
   "cosmic-nexus",
   "neon-hyper-racer",
+  "storm-chaser",
   "uv-reactive-jungle",
   "analog-signal-laboratory",
   "bioluminescent-psy-reef",

@@ -35,6 +35,7 @@ export const ENVIRONMENT_GROUPS: {
       "cosmic-roller-coaster",
       "alien-megastructure-transit",
       "neon-hyper-racer",
+      "storm-chaser",
       "signal-runner",
       "deep-signal-runner",
       "signal-tunnel",
