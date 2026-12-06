@@ -603,16 +603,17 @@ test.describe("Deep Space Drift player", () => {
       .toHaveText([
         "Asteroid Runner",
         "Cosmic Coaster",
+        "Deep Signal Runner",
         "Deep Space Drift",
+        "Psychedelic Tunnel",
         "Race to the Signal Nexus",
         "Signal Runner",
-        "Deep Signal Runner",
         "Signal Tunnel",
-        "Psychedelic Tunnel",
         "Spiral Galaxy",
+        "Storm Chaser",
         "The Signal Nexus",
-        "Twilight Tides",
         "Toxic Horizon",
+        "Twilight Tides",
       ]);
     await expect(page.getByLabel("Deep Space Drift canvas")).toHaveCount(1);
     await expect(page.getByLabel("Toggle environment chroma effects")).toBeEnabled();

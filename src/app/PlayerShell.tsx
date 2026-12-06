@@ -668,9 +668,8 @@ function PlayerShell({ className }: PlayerShellProps) {
   const themeOptions: EnvironmentOptionGroup[] = useMemo(
     () => [
       { groupName: "SHUFFLE MODES", options: [...SHUFFLE_MODES] },
-      ...ENVIRONMENT_GROUPS.map((group) => ({
-        groupName: group.groupName,
-        options: group.environmentIds
+      ...ENVIRONMENT_GROUPS.map((group) => {
+        const options = group.environmentIds
           .flatMap((themeId) => {
             if (HIDDEN_ENVIRONMENT_DROPDOWN_IDS.has(themeId)) {
               return [];
@@ -689,8 +688,14 @@ function PlayerShell({ className }: PlayerShellProps) {
                   },
                 ]
               : [];
-          }),
-      })),
+          });
+
+        if (group.groupName === "3D EXPERIENCES") {
+          options.sort((left, right) => left.name.localeCompare(right.name));
+        }
+
+        return { groupName: group.groupName, options };
+      }),
     ],
     [],
   );
