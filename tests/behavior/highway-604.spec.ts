@@ -40,41 +40,63 @@ test("HIGHWAY 604 keeps the same road under the camera across summits, section b
   expect(maxError).toBeLessThan(1e-8);
 });
 
-test("HIGHWAY 604 spaces every encounter beyond the recycling span and visits all five before repeating", () => {
-  const state = createHighwayState(() => .3);
-  const seen: HighwayState["section"][] = [];
-  for (let i = 0; i < 10; i++) {
-    seen.push(state.section);
-    state.travel = state.start + SECTIONS[state.section].length;
-    advance(state, 4);
-    expect(state.start - state.travel).toBeGreaterThan(ROUTE.span);
-    expect(state.section).not.toBe(seen[i]);
+test("HIGHWAY 604 eases camera roll through the descent joins", () => {
+  const state = createHighwayState(() => .2);
+  state.section = "descent";
+  state.start = 4000;
+  state.travel = state.start - 40;
+  let previous = highwayBank(state), peak = 0;
+  while (state.travel < state.start + SECTIONS.descent.length + 40) {
+    state.travel++;
+    const bank = highwayBank(state);
+    peak = Math.max(peak, Math.abs(bank - previous));
+    previous = bank;
   }
-  expect(new Set(seen.slice(0, 5)).size).toBe(5);
-  expect(new Set(seen.slice(5)).size).toBe(5);
+  expect(peak).toBeLessThan(.003);
 });
 
-test("HIGHWAY 604 reserves both portal thresholds and restores the original reality without a delayed surge", () => {
-  const state = createHighwayState();
-  state.section = "portals";
-  state.travel = state.start - 10;
-  advance(state, .6, quiet);
-  expect(insideHighwayPortal(state)).toBe(false);
-  advance(state, .35);
-  expect(insideHighwayPortal(state)).toBe(true);
-  advance(state, 3);
-  const pausedAt = state.travel;
-  advance(state, 2, loud, { ...playing, isPlaying: false });
-  expect(state.travel).toBe(pausedAt);
-  expect(state.color).toBe(0);
-  expect(insideHighwayPortal(state)).toBe(true);
-  state.travel = state.start + SECTIONS.portals.length - 1;
-  updateHighway(state, .05, playing, loud);
-  expect(insideHighwayPortal(state)).toBe(false);
-  advance(state, 5);
-  expect(state.surgeCount).toBe(0);
-  expect(state.wire).toBe(0);
+test("HIGHWAY 604 spaces encounters beyond the recycling span and visits both portal worlds each shuffle", () => {
+  const state = createHighwayState(() => .3);
+  const encounters = ["bridge", "descent", "gridPortals", "portals", "saucer", "spirals"];
+  for (let round = 0; round < 2; round++) {
+    const seen: HighwayState["section"][] = [];
+    for (let i = 0; i < encounters.length; i++) {
+      seen.push(state.section);
+      state.travel = state.start + SECTIONS[state.section].length;
+      advance(state, 4);
+      expect(state.start - state.travel).toBeGreaterThan(ROUTE.span);
+      expect(state.section).not.toBe(seen[i]);
+    }
+    expect(seen.sort()).toEqual(encounters);
+  }
 });
+
+for (const section of ["portals", "gridPortals"] as const) {
+  test(`HIGHWAY 604 reserves ${section} thresholds and restores the original reality without a delayed surge`, () => {
+    const state = createHighwayState();
+    state.section = section;
+    state.travel = state.start - 10;
+    advance(state, .6, quiet);
+    expect(insideHighwayPortal(state)).toBe(false);
+    advance(state, .35);
+    expect(insideHighwayPortal(state)).toBe(true);
+    advance(state, 3);
+    expect(state.wire).toBe(0);
+    const pausedAt = state.travel;
+    advance(state, 2, loud, { ...playing, motionEnabled: false });
+    expect(state.travel).toBe(pausedAt);
+    advance(state, 2, loud, { ...playing, isPlaying: false });
+    expect(state.travel).toBe(pausedAt);
+    expect(state.color).toBe(0);
+    expect(insideHighwayPortal(state)).toBe(true);
+    state.travel = state.start + SECTIONS[section].length - 1;
+    updateHighway(state, .05, playing, loud);
+    expect(insideHighwayPortal(state)).toBe(false);
+    advance(state, 5);
+    expect(state.surgeCount).toBe(0);
+    expect(state.wire).toBe(0);
+  });
+}
 
 test("HIGHWAY 604 uses shared arming, holds wireframe with MOTION off, and fully recovers at six seconds", () => {
   const state = createHighwayState();

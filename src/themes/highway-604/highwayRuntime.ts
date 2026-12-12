@@ -7,15 +7,27 @@ export const ROUTE = {
   amplitude: [44, 15, 8, 3],
   frequency: [0.0042, 0.011, 0.0065, 0.018],
   phase: [1.2, 1.6, 2.3, 1.1],
-  bank: 0.055, lookAhead: 34, pitchBias: 0.035, descentRamp: 80,
+  bank: 0.055, bankSample: 32, lookAhead: 34, pitchBias: 0.035, descentRamp: 80,
   boardSpacing: 384, firstBoard: 108,
 } as const;
+
+// Atlas rows for one route period; -1 leaves the whole slot (including posts) clear.
+export const BOARD_FACES = [
+  0, 3, -1, 1, 4, 2, 3, -1,
+  0, 4, 1, -1, 3, 2, -1, 4,
+  0, 3, -1, 1, 4, 2, 3, 4,
+  0, 3, 1, -1, 4, 2, -1, 3,
+  0, 4, -1, 1, 3, 2, 4, -1,
+] as const;
+
+const portalProfile = { rise: 1, fall: 899, length: 900, height: 0 } as const;
 
 // The same smooth lift profile is sampled by the camera, deck, props and valley floor.
 export const SECTIONS = {
   bridge: { rise: 340, fall: 780, length: 1120, height: 45 },
   descent: { rise: 410, fall: 420, length: 1020, height: 72 },
-  portals: { rise: 1, fall: 899, length: 900, height: 0 },
+  portals: portalProfile,
+  gridPortals: portalProfile,
   spirals: { rise: 1, fall: 639, length: 640, height: 0 },
   saucer: { rise: 1, fall: 479, length: 480, height: 0 },
 } as const;
@@ -62,8 +74,12 @@ export function createHighwayState(random = Math.random) {
 }
 export type HighwayState = ReturnType<typeof createHighwayState>;
 
+export function isPortalSection(section: Section) {
+  return section === "portals" || section === "gridPortals";
+}
+
 export function insideHighwayPortal(state: HighwayState) {
-  return state.section === "portals" && state.travel >= state.start && state.travel < state.start + SECTIONS.portals.length;
+  return isPortalSection(state.section) && state.travel >= state.start && state.travel < state.start + portalProfile.length;
 }
 
 export function highwayPhase(travel: number, i: number) {
@@ -105,11 +121,13 @@ export function highwayOffset<T extends { x: number; y: number; z: number }>(sta
 
 export function highwayBank(state: HighwayState) {
   if (state.section === "descent") {
+    // Average curvature across the joins where the descent blend's second derivative jumps.
+    const r = ROUTE.bankSample;
     let delta = 0;
     for (let i = 0; i < 2; i++) {
-      delta += pathWave(state, 4, i) + pathWave(state, -4, i) - 2 * pathWave(state, 0, i);
+      delta += pathWave(state, r, i) + pathWave(state, -r, i) - 2 * pathWave(state, 0, i);
     }
-    return ROUTE.bank * Math.max(-1, Math.min(1, delta / (16 * turnScale)));
+    return ROUTE.bank * Math.max(-1, Math.min(1, delta / (r * r * turnScale)));
   }
   let turn = 0;
   for (let i = 0; i < 2; i++) {

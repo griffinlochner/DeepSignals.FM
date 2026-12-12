@@ -86,17 +86,42 @@ vec3 encounter(vec3 sky, vec2 p) {
   if (uSaucer<.5 || t<0. || t>1.) return sky;
   float x = mix(-1.42,1.42,t)*(uVariant<.5 ? 1. : -1.);
   vec2 q = (p-vec2(x*uSpread,.26+.07*sin(TAU*t*2.)))/(.11+.08*sin(3.14159*t));
-  q = turn(.18*cos(TAU*t))*q;
-  float beam = (1.-smoothstep(.3,.46,abs(q.x)/(1.-q.y))) * smoothstep(-2.,-.5,q.y)*step(q.y,-.1);
-  sky = mix(sky,candy(q.x+.25*uSpin),.48*beam);
-  float dome = length((q-vec2(0.,.04))*vec2(1.,1.16));
-  float saucer = length(q*vec2(1.,4.5));
-  float rim = length((q+vec2(0.,.06))*vec2(1.,6.));
-  sky = mix(sky,mix(CYAN,INK,smoothstep(.24,.49,dome)),1.-smoothstep(.47,.49,dome));
-  sky = mix(sky,mix(vec3(.29,.14,.53),vec3(.99,.72,1.),smoothstep(-.08,.15,q.y)),1.-smoothstep(.97,1.,saucer));
-  sky = mix(sky,LIME,line(rim-.96,.065));
-  float windows = length(vec2(fract(q.x*4.+uSpin)-.5,5.*q.y));
-  return mix(sky,vec3(1.,.97,.51),step(windows,.21)*step(abs(q.x),.82));
+  q = turn(.12*cos(TAU*t))*q;
+  float w = abs(q.x);
+  if (w>1.08 || q.y>.65 || q.y< -2.3) return sky;
+  float depth = max(0.,-q.y-.3);
+  float cone = w/(.19+.39*depth);
+  float beam = (1.-smoothstep(.91,1.,cone))*smoothstep(-2.3,-.42,q.y)*step(q.y,-.29);
+  sky = mix(sky,mix(vec3(1.,1.,.78),CYAN,cone),beam*(.62+.16*uBass+.2*smoothstep(.76,.94,cone)));
+
+  // Glass canopy, little pilot and reflection above a flared, stepped hull.
+  vec2 glass = (q-vec2(0.,.16))*vec2(1.,.94);
+  float dome = length(glass);
+  if (q.y>.15) {
+    sky = mix(sky,INK,1.-smoothstep(.425,.445,dome));
+    vec3 canopy = mix(vec3(.22,.22,.65),CYAN,smoothstep(.08,.41,dome));
+    float head = length((q-vec2(0.,.29))*vec2(1.15,1.));
+    canopy = mix(canopy,LIME,1.-smoothstep(.15,.165,head));
+    float eyes = length(turn(-.48)*vec2(w-.068,q.y-.307)*vec2(1.,1.85));
+    canopy = mix(canopy,INK,1.-smoothstep(.049,.06,eyes));
+    canopy += .68*(1.-smoothstep(.016,.035,abs(dome-.35)))*smoothstep(.30,.44,glass.y-glass.x);
+    sky = mix(sky,canopy,1.-smoothstep(.385,.405,dome));
+  }
+  float roof = .195-.36*max(w-.43,0.);
+  float keel = -.34+.34*max(w-.29,0.);
+  float hull = max(w-1.,max(q.y-roof,keel-q.y));
+  vec3 metal = mix(vec3(.45,.28,.8),vec3(1.,.84,.96),smoothstep(-.02,.13,q.y));
+  metal += .34*(1.-smoothstep(.0,.035,roof-q.y));
+  metal = mix(metal,vec3(.26,.13,.52),step(q.y,-.14));
+  metal = mix(metal,INK,step(abs(q.y+.069),.084));
+  float lights = length(vec2(mod(q.x+.11,.22)-.11,q.y+.068));
+  vec3 bulb = mix(PINK,vec3(1.,.97,.52),.5+.5*cos(TAU*(q.x-uSpin*2.)));
+  metal = mix(metal,bulb,1.-smoothstep(.042,.059,lights));
+  metal = mix(metal,CYAN,1.-smoothstep(.009,.023,abs(q.y+.16)));
+  sky = mix(sky,INK,1.-smoothstep(.015,.036,hull));
+  sky = mix(sky,metal,1.-smoothstep(-.01,.01,hull));
+  float emitter = length(vec2(q.x,4.*(q.y+.316)));
+  return mix(sky,vec3(.86,1.,.88),1.-smoothstep(.19,.23,emitter));
 }
 
 void main() {
@@ -118,7 +143,8 @@ void main() {
   float seed = hash(floor(stars));
   vec2 star = abs(fract(stars)-.5);
   float glint = max(0.,1.-min(star.x,star.y)*26.-max(star.x,star.y)*3.);
-  sky += vec3(1.,.96,.83)*step(.79,seed)*glint*(.67+.33*sin(TAU*(uSpin*2.+seed))+.4*uHighs);
+  float sparkle = step(.79,seed)*glint*(.67+.33*sin(TAU*(uSpin*2.+seed))+.4*uHighs);
+  sky += vec3(1.,.96,.83)*sparkle;
   float spread = uSpread;
   float scale = mix(.67,1.,spread);
   sky = whirl(sky,turn(-.42)*(p-vec2(.58*spread,.44))*vec2(5.6,9.)/scale,uSpin*.375,false);
@@ -143,6 +169,20 @@ void main() {
   sky = mix(sky,mix(vec3(.74,.68,.96),INK*.27,uWire),1.-smoothstep(farHill,farHill+.003,p.y));
   sky = mix(sky,mix(vec3(.44,.83,.75),INK*.2,uWire),1.-smoothstep(nearHill,nearHill+.003,p.y));
   sky = mix(sky,mix(haze(),vec3(.012,.006,.054),uWire),1.-smoothstep(-.05,.045,p.y));
-  gl_FragColor = vec4(finish(sky,sky,reality(vRay*1800.),0.),1.);
+  float alt = reality(vRay*1800.);
+  vec3 neon = sky;
+  if (uGridPortal>.5) {
+    float lattice = max(grid(p.x*8.+uDrift),grid(p.y*10.));
+    neon = NIGHT*(.24+.68*exp(-5.*abs(p.y))) + vec3(.32,.16,.62)*lattice*.46 + MINT*sparkle;
+    float disc = length(p-vec2(.12*spread,.155));
+    float slices = smoothstep(-.35,.06,sin(300.*p.y)+smoothstep(.12,.21,p.y));
+    neon += CORAL*.42*exp(-12.*abs(disc-.123));
+    neon = mix(neon,mix(CORAL,GOLD,smoothstep(.05,.28,p.y)),slices*(1.-smoothstep(.122,.125,disc)));
+    neon = mix(neon,NIGHT,1.-smoothstep(farHill,farHill+.003,p.y));
+    neon += MINT*.54*line(p.y-farHill,.0016);
+    neon = mix(NIGHT,neon,smoothstep(-.05,.045,p.y));
+    neon = wirePalette(sky,neon,alt);
+  }
+  gl_FragColor = vec4(finish(sky,neon,alt,0.),1.);
 }
 `;

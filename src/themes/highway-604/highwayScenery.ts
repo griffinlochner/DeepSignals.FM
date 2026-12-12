@@ -1,4 +1,4 @@
-import { ROUTE } from "./highwayRuntime";
+import { BOARD_FACES, ROUTE } from "./highwayRuntime";
 import { PAINT, PATH } from "./highwayShaders";
 import { CLOUD } from "./highwaySky";
 
@@ -8,8 +8,9 @@ attribute vec4 aSlot;
 varying vec3 vPos;
 varying vec2 vUv;
 varying float vKind, vSeed;
-float boardIndex(float s) {
-  return mod(floor((uTravel+s-${ROUTE.firstBoard}.)/${ROUTE.boardSpacing}.+.5),10.);
+const float FACES[${BOARD_FACES.length}] = float[](${BOARD_FACES.map(face => `${face}.`).join(",")});
+int boardIndex(float s) {
+  return int(mod(floor((uTravel+s-${ROUTE.firstBoard}.)/${ROUTE.boardSpacing}.+.5),${BOARD_FACES.length}.));
 }
 float boardX(float id) {
   return (1.-2.*mod(id,2.))*(20.+2.*sin(id*4.));
@@ -43,7 +44,9 @@ void main() {
     float w = smoothstep(.35,2.,drop);
     p += vec3(side*5.8,-.55-.5*(drop+1.),0.)+position*vec3(1.7*w,drop+1.,2.5*w);
   } else {
-    float x = boardX(boardIndex(s))+side*5.2;
+    int id = boardIndex(s);
+    if (FACES[id]<0.) { gl_Position = vec4(2.,0.,0.,1.); return; }
+    float x = boardX(float(id))+side*5.2;
     float h = 6.-ground(s,x);
     p += vec3(x,5.-.5*h,-.42)+position*vec3(.52,h,.55);
   }
@@ -112,9 +115,10 @@ void main() {
   vSeed = aSlot.w;
   vec3 p;
   if (vKind<.5) {
-    float id = boardIndex(s);
-    vSeed = mod(id,5.);
-    p = road(s)+vec3(boardX(id)+9.*vUv.x,7.6+3.55*vUv.y,0.);
+    int id = boardIndex(s);
+    vSeed = FACES[id];
+    if (vSeed<0.) { gl_Position = vec4(2.,0.,0.,1.); return; }
+    p = road(s)+vec3(boardX(float(id))+9.*vUv.x,7.6+3.55*vUv.y,0.);
   } else if (vKind<1.5) {
     p = uGate+vec3(vUv*17.,0.);
   } else if (vKind<2.5) {
@@ -143,7 +147,7 @@ ${CLOUD}
 vec4 billboard(vec2 p) {
   vec2 b = abs(p);
   float frame = min((1.-b.x)*2.54,1.-b.y);
-  vec3 accent = vSeed<.5 ? CYAN : vSeed<1.5 ? LIME : PINK;
+  vec3 accent = vSeed<.5 ? LIME : vSeed<1.5 ? CYAN : PINK;
   float glint = .5+.5*cos(TAU*(p.x*.55-uSpin*1.5));
   vec3 base = INK*.64;
   if (vSeed>2.5) {
@@ -157,23 +161,35 @@ vec4 billboard(vec2 p) {
   }
   base = mix(base,accent,line(frame-.086,.033)+line(frame-.19,.012));
   vec2 text = letters(p*.5+.5,vSeed);
-  vec3 face = mix(accent,vec3(1.),.24+.22*glint);
+  vec3 face = vSeed<2.5 ? accent : mix(accent,vec3(1.),.24+.22*glint);
   vec3 col = mix(mix(base,INK*.53,text.g),face,text.r);
-  col += accent*glint*(.07+.14*uMids)*uChroma;
+  col += accent*glint*(.07+.14*uMids)*uChroma*(vSeed<2.5 ? 1.-text.r : 1.);
   vec3 neon = accent*(line(frame-.09,.035)+text.r);
   return paint(vPos,col,neon);
 }
 vec4 gate(vec2 p) {
   float a = atan(p.y,p.x), r = length(p)*17.;
   float edge = r-RADIUS;
-  float flowers = sin(18.*a+TAU*uSpin);
-  float orbit = edge-2.1-.72*flowers;
-  float sparks = line(orbit,.15)+line(edge-1.9,.11);
+  float sparks = 0.;
+  vec3 col = NIGHT, neon = NIGHT;
+  if (uGridPortal>.5) {
+    float notch = smoothstep(.24,.34,abs(fract(24.*a/TAU-uSpin)-.5));
+    sparks = line(edge-1.65,.36)*notch;
+    vec3 rim = mix(CORAL,MINT,.5+.5*sin(4.*a+TAU*uSpin));
+    col += rim*(.28+.92*line(edge,.36)+.16*uBass);
+    col += GOLD*(sparks+line(edge+.84,.075));
+    neon = col;
+  } else {
+    float flowers = sin(18.*a+TAU*uSpin);
+    float orbit = edge-2.1-.72*flowers;
+    sparks = line(orbit,.15)+line(edge-1.9,.11);
+    vec3 tint = candy(3.*a/TAU+.5*uSpin);
+    float light = .3+.6*line(edge,.27)+.3*uBass+.16*uPulse;
+    col = mix(INK,tint,light+.45*flowers)+.45*sparks;
+    neon = tint*(line(edge,.15)+sparks);
+  }
   if (abs(edge)>.94 && sparks<.02) discard;
-  vec3 tint = candy(3.*a/TAU+.5*uSpin);
-  float light = .3+.6*line(edge,.27)+.3*uBass+.16*uPulse;
-  vec3 col = mix(INK,tint,light+.45*flowers)+.45*sparks;
-  return vec4(finish(col,tint*(line(edge,.15)+sparks),uInside,smoothstep(175.,690.,length(vPos))),1.);
+  return vec4(finish(col,neon,uInside*(1.-uGridPortal),smoothstep(175.,690.,length(vPos))),1.);
 }
 vec4 pinwheel(vec2 p) {
   float r = length(p);

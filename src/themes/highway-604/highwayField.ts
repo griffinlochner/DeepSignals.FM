@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {
-  highwayBank, highwayLift, highwayOffset, highwayPhase, insideHighwayPortal, ROUTE, SECTIONS, type HighwayState,
+  highwayBank, highwayLift, highwayOffset, highwayPhase, insideHighwayPortal, isPortalSection, ROUTE, SECTIONS, type HighwayState,
 } from "./highwayRuntime";
 import { LAND_FRAGMENT, LAND_VERTEX, ROAD_FRAGMENT, ROAD_VERTEX } from "./highwayShaders";
 import { SKY_FRAGMENT, SKY_VERTEX } from "./highwaySky";
@@ -21,10 +21,24 @@ function lettering() {
   ctx.fillStyle = "white";
   ctx.strokeStyle = "#00ff00";
   for (const [index, text] of ["TUNE IN.", "TRANSMIT.", "TRANSCEND.", "604", "420", "E=mc\u00b2"].entries()) {
-    const font = index === 5 ? "italic bold 242px Georgia, serif" : index === 4 ? "bold 262px Georgia, serif"
+    const font = index === 5 ? "italic bold 242px Georgia, serif" : index === 4 ? "bold 310px Georgia, serif"
       : `900 ${index === 3 ? 266 : 181}px "Arial Black", Arial, sans-serif`;
     ctx.font = font;
     ctx.lineWidth = index === 5 ? 25 : 18;
+    if (text === "420") {
+      // Georgia uses old-style figures: the 4 descends below the other digits.
+      for (const [i, digit] of [...text].entries()) {
+        const m = ctx.measureText(digit);
+        ctx.save();
+        ctx.translate(512 + (i - 1) * 208, index * 320 + 160);
+        ctx.scale(1, 190 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+        const y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+        ctx.strokeText(digit, 0, y);
+        ctx.fillText(digit, 0, y);
+        ctx.restore();
+      }
+      continue;
+    }
     const y = index * 320 + 171;
     ctx.strokeText(text, 512, y, 888);
     ctx.fillText(text, 512, y, 888);
@@ -103,7 +117,7 @@ export function createHighwayField(compact: boolean) {
     uChroma: { value: 1 }, uColor: { value: 0 }, uWire: { value: 0 }, uPulse: { value: 0 },
     uBass: { value: 0 }, uMids: { value: 0 }, uHighs: { value: 0 },
     uStart: { value: 0 }, uVariant: { value: 0 }, uInside: { value: 0 }, uPortal: { value: 0 }, uEye: { value: 0 },
-    uBridge: { value: 0 }, uDescent: { value: 0 }, uSaucer: { value: 0 },
+    uBridge: { value: 0 }, uDescent: { value: 0 }, uSaucer: { value: 0 }, uGridPortal: { value: 0 },
   };
   const materials: THREE.ShaderMaterial[] = [];
   function material(name: string, vertexShader: string, fragmentShader: string) {
@@ -160,8 +174,9 @@ export function createHighwayField(compact: boolean) {
       u.uSaucer.value = Number(section === "saucer");
       u.uInside.value = Number(insideHighwayPortal(state));
       const ahead = start > 0 ? start : start + length;
-      gate.visible = section === "portals" && ahead > 0 && ahead < 690;
+      gate.visible = isPortalSection(section) && ahead > 0 && ahead < 690;
       u.uPortal.value = Number(gate.visible);
+      u.uGridPortal.value = Number(section === "gridPortals" && (gate.visible || u.uInside.value));
       if (gate.visible) {
         highwayOffset(state, ahead, u.uGate.value);
         u.uGate.value.y += 4 - ROUTE.eye;

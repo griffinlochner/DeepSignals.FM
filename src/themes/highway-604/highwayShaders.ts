@@ -6,6 +6,10 @@ const vec3 CYAN = vec3(71.,247.,255.) / 255.;
 const vec3 LIME = vec3(156.,255.,87.) / 255.;
 const vec3 PINK = vec3(255.,127.,161.) / 255.;
 const vec3 INK = vec3(.12,.075,.28);
+const vec3 MINT = vec3(.10,1.,.78);
+const vec3 CORAL = vec3(1.,.18,.46);
+const vec3 GOLD = vec3(1.,.83,.38);
+const vec3 NIGHT = vec3(.065,.021,.14);
 const float SPAN = ${ROUTE.span}.;
 const float PERIOD = ${ROUTE.period}.;
 const float WIDTH = ${ROUTE.halfWidth}.;
@@ -17,7 +21,7 @@ uniform float uStart, uVariant, uBridge, uDescent, uSaucer;
 uniform vec4 uProfile;
 uniform vec4 uPhase;
 uniform vec3 uGate;
-uniform float uInside, uPortal;
+uniform float uInside, uPortal, uGridPortal;
 uniform sampler2D uLetters;
 
 mat2 turn(float a) {
@@ -65,8 +69,9 @@ float bank(float s) {
   // when this function is inlined into the instanced scenery branches.
   float curvature = -dot(k,sin(uPhase.xy+FREQ.xy*s));
   if (uDescent>.5) {
-    vec2 delta = pathWave(s+4.).xy+pathWave(s-4.).xy-2.*pathWave(s).xy;
-    curvature = (delta.x+delta.y)/16.;
+    const float r = ${ROUTE.bankSample}.;
+    vec2 delta = pathWave(s+r).xy+pathWave(s-r).xy-2.*pathWave(s).xy;
+    curvature = (delta.x+delta.y)/(r*r);
   }
   return ${ROUTE.bank} * clamp(curvature/(k.x+k.y),-1.,1.);
 }
@@ -109,20 +114,27 @@ vec3 haze() {
   return mix(vec3(1.,.91,.76),vec3(1.,.68,.79),.5-.5*cos(TAU*uDay));
 }
 // Project each visible surface back onto the portal plane. Only rays passing through the
-// aperture see the opposite palette. At the crossing all forward rays are already inside.
+// aperture see the opposite world. At the crossing all forward rays are already inside.
 float reality(vec3 p) {
   if (uPortal < .5 || p.z >= uGate.z) return uInside;
   float r = length(p.xy*(uGate.z/p.z)-uGate.xy);
   float through = (1.-smoothstep(RADIUS-.45,RADIUS+.15,r)) * smoothstep(-690.,-450.,uGate.z);
   return mix(uInside,1.-uInside,through);
 }
+// A surge can still be fading outside the distant gate. Normalize by the
+// combined wire weight applied in finish so the aperture only fades once.
+vec3 wirePalette(vec3 surge, vec3 zone, float alt) {
+  return mix(surge,zone,alt/max(.0001,max(uWire,alt)));
+}
 vec3 finish(vec3 col, vec3 neon, float alt, float fog) {
   col = mix(col,haze(),fog);
   vec3 shifted = vec3(col.g, col.b*.78+.09, col.r*.68+col.g*.36+.06);
   shifted += vec3(.12,-.08,.34)*(1.-smoothstep(.2,.55,col.g));
   shifted = mix(shifted, floor(shifted*8.+.5)/8.,.56);
-  col = mix(col,shifted,alt);
-  col = mix(col,mix(neon,vec3(.012,.006,.054),fog),uWire);
+  col = mix(col,shifted,alt*(1.-uGridPortal));
+  float gridZone = alt*uGridPortal;
+  vec3 horizon = mix(vec3(.012,.006,.054),NIGHT,gridZone);
+  col = mix(col,mix(neon,horizon,fog),max(uWire,gridZone));
   float grey = dot(col,vec3(.26,.63,.11));
   return mix(vec3(grey),col,uColor*mix(.32,1.,uChroma)) * mix(.87,1.,uChroma)*mix(.89,1.,uColor);
 }
@@ -150,6 +162,7 @@ export const ROAD_FRAGMENT = /* glsl */ `
 ${PAINT}
 varying vec3 vPos, vDeck;
 void main() {
+  float alt = reality(vPos);
   float x = abs(vDeck.x), d = vDeck.y;
   float fw = fwidth(d);
   float dash = mix(line(mod(d,16.)-8.,3.55),.44,smoothstep(3.,14.,fw));
@@ -159,19 +172,30 @@ void main() {
   float wave = .5+.5*sin(TAU*(d/48.-uFlow*.5));
   vec3 tint = candy(d/768.+.2*sign(vDeck.x)+.125*uSpin);
   float lamp = (.13+.32*uBass+.16*uPulse)*uChroma;
-  vec3 asphalt = mix(vec3(.21,.20,.37),vec3(.46,.43,.63),smoothstep(0.,88.,-vPos.z));
+  float flow = .5+.5*sin(TAU*(d/128.-uSpin*.5)+.105*x*x+1.2*uBass);
+  vec3 wash = mix(vec3(.08,.34,.53),vec3(.51,.18,.56),flow);
+  float bloom = (.08*uBass+.075*uPulse)*wave;
+  vec3 asphalt = mix(vec3(.21,.20,.37),wash+bloom,(.64+.24*uBass)*uChroma);
+  asphalt = mix(asphalt,vec3(.46,.43,.63),smoothstep(0.,88.,-vPos.z));
   vec2 grain = floor(vec2(vDeck.x,mod(d,96.))*9.);
   asphalt += .022*cos(2.4*x) + .012*hash(grain)*(1.-smoothstep(.05,.24,fw));
-  asphalt += tint * (.12+lamp)*exp(-1.1*(WIDTH-x));
+  asphalt += tint * (.12+lamp)*exp(-.85*(WIDTH-x));
   vec3 col = mix(asphalt,vec3(1.,.98,.85),max(edge,lane));
   col = mix(col,tint*(1.+lamp*wave),stripe);
-  vec3 neon = vec3(.02,.008,.075) + tint*(grid(vDeck.x/2.)+.75*grid(d/4.))*(.85+lamp);
-  neon += CYAN*(lane+edge) + PINK*(stripe + .3*exp(-3.*abs(x-7.7)));
+  float longitudinal = grid(vDeck.x/2.), crossbar = grid(d/4.);
+  float rail = stripe + .3*exp(-3.*abs(x-7.7));
+  vec3 neon = vec3(.02,.008,.075) + tint*(longitudinal+.75*crossbar)*(.85+lamp);
+  neon += CYAN*(lane+edge) + PINK*rail;
+  if (uGridPortal>.5) {
+    vec3 zone = NIGHT*.55 + CORAL*(.48*longitudinal+rail) + GOLD*(lane+edge);
+    zone += vec3(.55,.26,1.)*crossbar*(.48+lamp*wave);
+    neon = wirePalette(neon,zone,alt);
+  }
   if (vDeck.z>.001) {
     col = mix(INK,tint,.28+.6*step(.76,vDeck.z));
     neon = tint * (line(vDeck.z-.1,.09)+line(vDeck.z-.92,.08)+grid(d/8.));
   }
-  gl_FragColor = paint(vPos,col,neon);
+  gl_FragColor = vec4(finish(col,neon,alt,smoothstep(175.,690.,length(vPos))),1.);
 }
 `;
 
@@ -206,6 +230,11 @@ void main() {
   float lines = max(grid(vLand.x/9.6),grid(d/12.));
   vec3 tint = candy(.46+d/768.+vLand.z*.008+uSpin*.125);
   vec3 neon = vec3(.018,.006,.05)+tint*lines*(.85+.43*uBass+.24*uPulse);
+  if (uGridPortal>.5) {
+    vec3 contour = mix(MINT,vec3(.43,.34,1.),smoothstep(3.,43.,vLand.z));
+    vec3 zone = NIGHT*(.38+.62*light)+contour*lines*(.78+.28*uBass+.14*uPulse);
+    neon = wirePalette(neon,zone,alt);
+  }
   gl_FragColor = vec4(finish(grass,neon,alt,smoothstep(140.,680.,length(vPos))),1.);
 }
 `;
