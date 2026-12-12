@@ -1,7 +1,7 @@
 import { test, expect } from "../support/test";
 import {
-  createHighwayState, highwayBank, highwayLift, highwayOffset, insideHighwayPortal, ROUTE, SECTIONS, updateHighway,
-  type HighwayState,
+  createHighwayState, highwayBank, highwayEquationOpacity, highwayLift, highwayOffset, insideHighwayPortal,
+  ROUTE, SECTIONS, updateHighway, type HighwayState,
 } from "../../src/themes/highway-604/highwayRuntime";
 
 const playing = { isPlaying: true, motionEnabled: true, reducedMotion: false };
@@ -97,6 +97,46 @@ for (const section of ["portals", "gridPortals"] as const) {
     expect(state.wire).toBe(0);
   });
 }
+
+test("HIGHWAY 604 fades the equation only inside each portal trip, never in the normal sky", () => {
+  const state = createHighwayState(() => .5);
+  for (const section of Object.keys(SECTIONS) as HighwayState["section"][]) {
+    state.section = section;
+    const samples = Array.from({ length: 121 }, (_, i) => {
+      state.travel = state.start + (i - 10) * SECTIONS[section].length / 100;
+      return highwayEquationOpacity(state);
+    });
+    if (section !== "portals" && section !== "gridPortals") {
+      expect(Math.max(...samples)).toBe(0);
+      continue;
+    }
+    expect(Math.max(...samples.slice(0, 11), ...samples.slice(110))).toBe(0);
+    expect(samples.filter(value => value > 0).length).toBeLessThan(33);
+    expect(Math.max(...samples)).toBe(1);
+    expect(Math.max(...samples.slice(1).map((value, i) => Math.abs(value - samples[i])))).toBeLessThan(.2);
+  }
+});
+
+test("HIGHWAY 604 shows the equation on some surges and holds its fade with MOTION off", () => {
+  const state = createHighwayState();
+  let appearances = 0;
+  for (let count = 1; count <= 3; count++) {
+    state.surgeCount = count;
+    state.lastSurge = state.elapsedMs;
+    advance(state, 1.5, quiet);
+    const opacity = highwayEquationOpacity(state);
+    if (opacity > 0) {
+      appearances++;
+      expect(opacity).toBeLessThan(1);
+      advance(state, 3, quiet, { ...playing, motionEnabled: false });
+      expect(highwayEquationOpacity(state)).toBe(opacity);
+    }
+    advance(state, 4.5, quiet);
+    expect(highwayEquationOpacity(state)).toBe(0);
+  }
+  expect(appearances).toBeGreaterThan(0);
+  expect(appearances).toBeLessThan(3);
+});
 
 test("HIGHWAY 604 uses shared arming, holds wireframe with MOTION off, and fully recovers at six seconds", () => {
   const state = createHighwayState();

@@ -34,7 +34,7 @@ vec4 cloud(vec2 p, float seed, float twist) {
 export const SKY_FRAGMENT = /* glsl */ `
 ${PAINT}
 ${CLOUD}
-uniform float uSpread;
+uniform float uSpread, uEquation;
 varying vec3 vRay;
 
 vec3 planet(vec3 sky, vec2 q, float seed, bool rings) {
@@ -156,12 +156,6 @@ void main() {
   sky = fleet(sky,vec2(p.x*2.05+8.*uDrift*.125+.3,(p.y-.20)*7.5),1.);
   sky = fleet(sky,vec2(p.x*1.5-8.*uDrift*.125+.1,(p.y-.62)*5.8),2.);
 
-  vec2 eq = p-vec2(.08*spread+.07*cos(TAU*uDrift),.414+.3*(1.-spread)+.052*sin(TAU*uDrift*2.));
-  eq = turn(.14*sin(TAU*uSpin*.5)-.1)*eq / ((.36+.035*uMids+.012*uPulse)*scale);
-  vec2 uv = eq*vec2(1.,3.)+.5;
-  vec2 glyph = letters(clamp(uv,.005,.995),5.);
-  sky = mix(sky,INK,glyph.g);
-  sky = mix(sky,mix(vec3(1.,.99,.71),CYAN,smoothstep(-.1,.13,eq.y)),glyph.r);
   sky = encounter(sky,p);
 
   float farHill = .057+.028*sin(p.x*14.+uDrift*TAU)+.022*sin(p.x*7.);
@@ -182,6 +176,23 @@ void main() {
     neon += MINT*.54*line(p.y-farHill,.0016);
     neon = mix(NIGHT,neon,smoothstep(-.05,.045,p.y));
     neon = wirePalette(sky,neon,alt);
+  }
+  if (uEquation>0.) {
+    vec2 eq = p-vec2(.08*spread+.07*cos(TAU*uDrift),.414+.3*(1.-spread)+.052*sin(TAU*uDrift*2.));
+    eq = turn(.14*sin(TAU*uSpin*.5)-.1)*eq / ((.30+.03*uMids+.01*uPulse)*scale);
+    vec2 uv = eq*vec2(1.,3.)+.5;
+    vec2 glyph = letters(clamp(uv,.005,.995),5.);
+    // Keep the opposite world visible through the gate free of this world's lettering.
+    float opacity = uEquation*mix(1.-alt,alt,uInside)*glyph.g;
+    if (uInside>.5 && uGridPortal<.5) {
+      vec3 face = mix(vec3(1.,.99,.71),CYAN,smoothstep(-.1,.13,eq.y));
+      sky = mix(sky,mix(INK,face,glyph.r),opacity);
+    } else {
+      float mesh = max(grid(eq.x*16.),grid(eq.y*16.));
+      vec3 tint = uInside>.5 ? mix(MINT,CORAL,smoothstep(-.38,.38,eq.x)) : candy(.7*eq.x+.25*uSpin);
+      vec3 trace = tint*mix(1.15,.10+.56*mesh,glyph.r);
+      neon = mix(neon,trace,opacity);
+    }
   }
   gl_FragColor = vec4(finish(sky,neon,alt,0.),1.);
 }

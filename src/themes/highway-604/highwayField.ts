@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
-  highwayBank, highwayLift, highwayOffset, highwayPhase, insideHighwayPortal, isPortalSection, ROUTE, SECTIONS, type HighwayState,
+  highwayBank, highwayEquationOpacity, highwayLift, highwayOffset, highwayPhase, insideHighwayPortal, isPortalSection,
+  ROUTE, SECTIONS, type HighwayState,
 } from "./highwayRuntime";
 import { LAND_FRAGMENT, LAND_VERTEX, ROAD_FRAGMENT, ROAD_VERTEX } from "./highwayShaders";
 import { SKY_FRAGMENT, SKY_VERTEX } from "./highwaySky";
@@ -115,7 +116,7 @@ export function createHighwayField(compact: boolean) {
     uTan: { value: new THREE.Vector2() }, uSpread: { value: 1 }, uLetters: { value: atlas },
     uTravel: { value: 0 }, uFlow: { value: 0 }, uSpin: { value: 0 }, uDrift: { value: 0 }, uDay: { value: 0 },
     uChroma: { value: 1 }, uColor: { value: 0 }, uWire: { value: 0 }, uPulse: { value: 0 },
-    uBass: { value: 0 }, uMids: { value: 0 }, uHighs: { value: 0 },
+    uBass: { value: 0 }, uMids: { value: 0 }, uHighs: { value: 0 }, uEquation: { value: 0 },
     uStart: { value: 0 }, uVariant: { value: 0 }, uInside: { value: 0 }, uPortal: { value: 0 }, uEye: { value: 0 },
     uBridge: { value: 0 }, uDescent: { value: 0 }, uSaucer: { value: 0 }, uGridPortal: { value: 0 },
   };
@@ -184,6 +185,7 @@ export function createHighwayField(compact: boolean) {
       wheels.visible = section === "spirals" && start < 690 && start + length > -ROUTE.behind;
       clouds.visible = section === "bridge" && start < 420 && start + length > 0;
       u.uWire.value = state.wire;
+      u.uEquation.value = highwayEquationOpacity(state);
       u.uFlow.value = state.flow;
       u.uSpin.value = state.spin;
       u.uDrift.value = state.drift;

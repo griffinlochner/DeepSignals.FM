@@ -211,7 +211,7 @@ Every tunable is a named constant in [stormChaserConfig.ts](src/themes/storm-cha
 
 ### HIGHWAY 604: pastel Goa road trip
 
-Select **HIGHWAY 604** under **3D EXPERIENCES** (id `highway-604`). This [procedural scene](src/themes/highway-604/) needs no external assets. The road, rolling hills, bridge supports and recycled scenery follow one camera-relative route. A single lettering atlas supplies the five roadside signs and the floating E=mc². The sky changes from cyan to peach and lavender, with ringed planets, galaxies and clouds that curl into spirals.
+Select **HIGHWAY 604** under **3D EXPERIENCES** (id `highway-604`). This [procedural scene](src/themes/highway-604/) needs no external assets. The road, rolling hills, bridge supports and recycled scenery follow one camera-relative route. A single lettering atlas supplies the five roadside signs and the floating E=mc², which fades into view only briefly during portal trips and occasional surges. The sky changes from cyan to peach and lavender, with ringed planets, galaxies and clouds that curl into spirals.
 
 [Travel and events](src/themes/highway-604/highwayRuntime.ts) advance only during playback with MOTION on. Sustained energy and bass ease the ride from 12 units/s toward 54, capped at 62 with boosts. Bass and kicks light up flowing indigo and orchid bands on the road. Mids and highs animate the sky, signs and sculptures. CHROMA OFF softens saturation and lighting; stopped playback fades to grayscale.
 

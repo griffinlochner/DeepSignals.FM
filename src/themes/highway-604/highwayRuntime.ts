@@ -82,6 +82,17 @@ export function insideHighwayPortal(state: HighwayState) {
   return isPortalSection(state.section) && state.travel >= state.start && state.travel < state.start + portalProfile.length;
 }
 
+export function highwayEquationOpacity(state: HighwayState) {
+  if (insideHighwayPortal(state)) {
+    const progress = (state.travel - state.start) / portalProfile.length;
+    const center = .32 + .36 * state.variant;
+    return 1 - smooth(.025, .13, Math.abs(progress - center));
+  }
+  if (!state.wire || state.surgeCount % 3 !== 2) return 0;
+  const age = (state.elapsedMs - state.lastSurge) / 1000;
+  return smooth(.85, 2.1, age) * (1 - smooth(3.3, 4.65, age));
+}
+
 export function highwayPhase(travel: number, i: number) {
   return (ROUTE.phase[i] + travel * ROUTE.frequency[i]) % TAU;
 }

@@ -126,8 +126,16 @@ void main() {
     float f = hash(vec2(aSlot.x,uVariant));
     float radius = (13.+17.*f)*(1.+.07*uBass);
     float x = aSlot.y*(radius+18.+f*43.);
+    // The rotating tips sweep a disk in this plane; clear both sides of its lower arc.
+    float center = ground(s,x)+radius+4.;
+    for (int i=1; i<=4; i++) {
+      float angle = float(i)*TAU/20.;
+      float dx = radius*sin(angle);
+      float hill = max(ground(s,x-dx),ground(s,x+dx));
+      center = max(center,hill+radius*cos(angle)+3.);
+    }
     vSeed = f;
-    p = road(s)+vec3(x,ground(s,x)+radius+4.,0.)+vec3(radius*vUv,0.);
+    p = road(s)+vec3(x,center,0.)+vec3(radius*vUv,0.);
   } else if (vKind<3.5) {
     float x = aSlot.y*(33.+18.*sin(TAU*(uTravel+s)/1536.));
     p = road(s)+vec3(x+vUv.x*5.,ground(s,x)+7.+vUv.y*9.,0.);
