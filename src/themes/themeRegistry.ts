@@ -5,6 +5,7 @@ import MinimalDefinition from "./minimal";
 import NeonHyperRacerDefinition from "./neon-hyper-racer";
 import StormChaserDefinition from "./storm-chaser";
 import MycelialRapidsDefinition from "./mycelial-rapids";
+import Highway604Definition from "./highway-604";
 import SignalGradientDefinition from "./signal-gradient";
 import SignalRainDefinition from "./signal-rain";
 import SignalRunnerDefinition from "./signal-runner";
@@ -27,6 +28,7 @@ export const themeRegistry: ThemeDefinition[] = [
   NeonHyperRacerDefinition,
   StormChaserDefinition,
   MycelialRapidsDefinition,
+  Highway604Definition,
   SignalRunnerDefinition,
   SignalRunner2Definition,
   DeepSignalRunnerDefinition,

@@ -606,6 +606,7 @@ test.describe("Deep Space Drift player", () => {
         "Deep Signal Runner",
         "Deep Space Drift",
         "Event Horizon",
+        "HIGHWAY 604",
         "Mycelial Rapids",
         "Psychedelic Tunnel",
         "Race to the Signal Nexus",

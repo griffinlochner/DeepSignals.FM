@@ -209,6 +209,16 @@ Select **Storm Chaser** under **3D EXPERIENCES** (id `storm-chaser`). It is a su
 
 Every tunable is a named constant in [stormChaserConfig.ts](src/themes/storm-chaser/stormChaserConfig.ts). Run `npx playwright test storm-chaser.spec.ts` for the camera, motion, freeze, storm and SURGE checks.
 
+### HIGHWAY 604: pastel Goa road trip
+
+Select **HIGHWAY 604** under **3D EXPERIENCES** (id `highway-604`). This [procedural scene](src/themes/highway-604/) needs no external assets. The road, rolling hills, bridge supports and recycled scenery follow one camera-relative route. A single lettering atlas supplies the five roadside signs and the floating E=mc². The sky changes from cyan to peach and lavender, with ringed planets, galaxies and clouds that curl into spirals.
+
+[Travel and events](src/themes/highway-604/highwayRuntime.ts) advance only during playback with MOTION on. Sustained energy and bass ease the ride from 12 units/s toward 54, capped at 62 with boosts. Mids and highs animate the sky, signs and sculptures. CHROMA OFF softens saturation and lighting; stopped playback fades to grayscale.
+
+Each shuffled set includes a UFO encounter, Spiral Avenue, Sky Bridge, Great Descent and a pair of portals. The [shaders](src/themes/highway-604/highwayShaders.ts) project the opposite palette through each gate without drawing a second scene. The alternate palette lasts 900 units. Shared-qualified SURGE turns the world into a neon grid for six seconds, with a 15-second start-to-start cooldown and a reserved approach before each major section. Pause and MOTION OFF freeze even a crossing or surge in progress.
+
+Run `npx playwright test highway-604.spec.ts` for route, event, playback, switching and shader failure checks. On Windows the tests use full Chromium to exercise the native ANGLE backend when available. A failed program link reports the material name and driver logs, stops the scene before drawing and leaves the player controls available.
+
 ### Mycelial Rapids: bioluminescent river through a living jungle
 
 Select **Mycelial Rapids** under **3D EXPERIENCES** (id `mycelial-rapids`), directly after Storm Chaser. It reuses Storm Chaser's architecture (one shared route, scenery placed in vertex shaders, pooled recycling, pure-function SURGE) for a different journey: a first-person float down a winding river through an alien jungle at night. The scene is self-contained and procedural in [src/themes/mycelial-rapids/](src/themes/mycelial-rapids/), with no assets, models or imports from other themes. There is no boat, steering or HUD.

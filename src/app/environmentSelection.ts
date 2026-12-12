@@ -37,6 +37,7 @@ export const ENVIRONMENT_GROUPS: {
       "neon-hyper-racer",
       "storm-chaser",
       "mycelial-rapids",
+      "highway-604",
       "signal-runner",
       "deep-signal-runner",
       "signal-tunnel",
