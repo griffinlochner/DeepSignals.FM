@@ -109,6 +109,7 @@ const PUBLIC_PLAYER_ENVIRONMENT_IDS = [
   "cosmic-nexus",
   "neon-hyper-racer",
   "storm-chaser",
+  ...(import.meta.env.DEV ? ["aurora-circuit"] : []),
   "mycelial-rapids",
   "highway-604",
   "uv-reactive-jungle",

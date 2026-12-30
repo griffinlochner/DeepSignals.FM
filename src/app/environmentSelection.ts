@@ -36,6 +36,7 @@ export const ENVIRONMENT_GROUPS: {
       "alien-megastructure-transit",
       "neon-hyper-racer",
       "storm-chaser",
+      ...(import.meta.env?.DEV ? ["aurora-circuit"] : []),
       "mycelial-rapids",
       "highway-604",
       "signal-runner",
