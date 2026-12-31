@@ -4,6 +4,7 @@ import { imageDepthThemeDefinitions } from "./image-depth/imageDepthThemeDefinit
 import MinimalDefinition from "./minimal";
 import NeonHyperRacerDefinition from "./neon-hyper-racer";
 import StormChaserDefinition from "./storm-chaser";
+import FractalFrostDefinition from "./fractal-frost";
 import MycelialRapidsDefinition from "./mycelial-rapids";
 import Highway604Definition from "./highway-604";
 import SignalGradientDefinition from "./signal-gradient";
@@ -27,6 +28,7 @@ export const themeRegistry: ThemeDefinition[] = [
   CosmicNexusDefinition,
   NeonHyperRacerDefinition,
   StormChaserDefinition,
+  FractalFrostDefinition,
   MycelialRapidsDefinition,
   Highway604Definition,
   SignalRunnerDefinition,

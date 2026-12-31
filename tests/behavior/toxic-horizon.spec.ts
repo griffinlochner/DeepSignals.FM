@@ -870,9 +870,13 @@ test.describe("Toxic Horizon player", () => {
     await expect(page.getByLabel("Motion")).toBeChecked();
     await expect.poll(async () => (await renderedUniforms(page)).eruptionAge).toBeGreaterThan(paused.eruptionAge);
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    // The remaining eligible time plays out and every eruption input returns to zero.
-    await expect.poll(async () => (await renderedUniforms(page)).eruption, { intervals: [100] }).toBe(0);
+    // Simulation advances by at most 50 ms per frame. At 5 fps the remaining
+    // 2.7 simulated seconds can take 10.8 seconds even with uninterrupted motion.
+    await expect.poll(async () => (await renderedUniforms(page)).eruptionAge, {
+      intervals: [100], timeout: 12_000,
+    }).toBeCloseTo(TOXIC_SURGE.durationSeconds, 5);
     const finished = await renderedUniforms(page);
+    expect(finished.eruption).toBe(0);
     for (const name of ["eruptionPressure", "eruptionFountain", "eruptionFlare", "eruptionFront", "eruptionAurora", "eruptionLightning"] as const) {
       expect(finished[name], name).toBe(0);
     }

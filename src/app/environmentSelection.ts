@@ -36,6 +36,7 @@ export const ENVIRONMENT_GROUPS: {
       "alien-megastructure-transit",
       "neon-hyper-racer",
       "storm-chaser",
+      "fractal-frost",
       "mycelial-rapids",
       "highway-604",
       "signal-runner",

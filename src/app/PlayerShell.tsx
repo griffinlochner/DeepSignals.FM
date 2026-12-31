@@ -109,6 +109,7 @@ const PUBLIC_PLAYER_ENVIRONMENT_IDS = [
   "cosmic-nexus",
   "neon-hyper-racer",
   "storm-chaser",
+  "fractal-frost",
   "mycelial-rapids",
   "highway-604",
   "uv-reactive-jungle",
