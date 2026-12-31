@@ -28,7 +28,7 @@ export const themeRegistry: ThemeDefinition[] = [
   CosmicNexusDefinition,
   NeonHyperRacerDefinition,
   StormChaserDefinition,
-  ...(import.meta.env?.DEV ? [FractalFrostDefinition] : []),
+  FractalFrostDefinition,
   MycelialRapidsDefinition,
   Highway604Definition,
   SignalRunnerDefinition,

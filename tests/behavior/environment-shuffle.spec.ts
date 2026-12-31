@@ -42,7 +42,7 @@ test("shuffle pools follow the visible categories, excluding Black, branded and 
   ];
   const experiences = [
     "signal-runner-2", "cosmic-roller-coaster", "alien-megastructure-transit",
-    "neon-hyper-racer", "storm-chaser", "mycelial-rapids", "highway-604", "signal-runner", "deep-signal-runner", "signal-tunnel", "psychedelic-tunnel", "spiral-galaxy", "event-horizon", "cosmic-nexus", "twilight-tides", "toxic-horizon",
+    "neon-hyper-racer", "storm-chaser", "fractal-frost", "mycelial-rapids", "highway-604", "signal-runner", "deep-signal-runner", "signal-tunnel", "psychedelic-tunnel", "spiral-galaxy", "event-horizon", "cosmic-nexus", "twilight-tides", "toxic-horizon",
   ];
   expect(getShufflePool("shuffle-depth")).toEqual(depth);
   expect(getShufflePool("shuffle-3d")).toEqual(experiences);
@@ -335,11 +335,14 @@ test.describe("player shuffle integration", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(icon).toHaveCSS("animation-name", "none");
     await expect(icon).toHaveCSS("opacity", "1");
+    // End selects the last enabled option in display order, independent of registry order.
+    const lastOption = selector.locator("optgroup:not([hidden]) option:enabled:not([hidden])").last();
+    const lastValue = await lastOption.evaluate((option: HTMLOptionElement) => option.value);
     await selector.focus();
     await expect(selector).toBeFocused();
     await selector.press("End");
     await selector.press("Enter");
-    await expect(selector).toHaveValue("toxic-horizon");
+    await expect(selector).toHaveValue(lastValue);
     await expect(icon).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

@@ -626,6 +626,9 @@ test.describe("Twilight Tides player", () => {
     test.setTimeout(60_000);
     const shaderMessages: string[] = [];
     page.on("console", (message) => {
+      // Chromium also emits this performance notice on a plain WebGL canvas.
+      if (message.type() === "warning" &&
+        /^\[\.WebGL-0x[\da-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels(?: \(this message will no longer repeat\))?$/.test(message.text())) return;
       if (["warning", "error"].includes(message.type()) && /THREE|WebGL|shader/i.test(message.text())) shaderMessages.push(message.text());
     });
     await page.addInitScript(() => {

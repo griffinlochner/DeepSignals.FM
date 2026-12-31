@@ -30,9 +30,9 @@ function journey(state: RapidsState) {
     state.surge.ageSeconds, ...state.surge.phases.fronts];
 }
 
-test("Mycelial Rapids follows Storm Chaser in the 3D experiences and their shuffle pools", () => {
+test("Mycelial Rapids follows Fractal Frost in the 3D experiences and their shuffle pools", () => {
   const experiences = ENVIRONMENT_GROUPS.find((group) => group.groupName === "3D EXPERIENCES")!.environmentIds;
-  expect(experiences.indexOf("mycelial-rapids")).toBe(experiences.indexOf("storm-chaser") + 1);
+  expect(experiences.indexOf("mycelial-rapids")).toBe(experiences.indexOf("fractal-frost") + 1);
   expect(ENVIRONMENT_GROUPS.flatMap((group) => group.environmentIds).filter((id) => id === "mycelial-rapids")).toHaveLength(1);
   expect(getShufflePool("shuffle-3d")).toContain("mycelial-rapids");
   expect(getShufflePool("shuffle-all")).toContain("mycelial-rapids");

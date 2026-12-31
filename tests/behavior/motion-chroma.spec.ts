@@ -88,22 +88,27 @@ test.describe("Race to the Signal Nexus runtime contracts", () => {
     await startDemo(page, "neon-hyper-racer");
     const chroma = page.getByLabel("Toggle environment chroma effects");
 
-    await expect
-      .poll(async () => Math.abs((await runtime(page)).environment.hue ?? 0), {
-        timeout: 10_000,
-      })
-      .toBeGreaterThan(1);
-    const before = await runtime(page);
+    // FPS-only reports have null scene fields. Keep the exact sample that
+    // satisfied the hue check so a later FPS report cannot replace it.
+    const sampleChroma = async (enabled: boolean) => {
+      const sample = await page.waitForFunction((on) => {
+        const snapshot = window.__DSFM_TEST__;
+        if (!snapshot || snapshot.controls.chroma !== on) return false;
+        const { hue, motionTargetSpeed, motionSpeed } = snapshot.environment;
+        if (hue == null || motionTargetSpeed == null || motionSpeed == null) return false;
+        return (on ? Math.abs(hue) > 1 : Math.abs(hue) < 3) && snapshot;
+      }, enabled, { timeout: enabled ? 10_000 : 5_000 });
+      const snapshot = await sample.jsonValue();
+      await sample.dispose();
+      if (!snapshot) throw new Error("Missing Race telemetry");
+      return snapshot;
+    };
+    const before = await sampleChroma(true);
     await page
       .locator("label")
       .filter({ hasText: /^Chroma$/ })
       .click();
-    await expect
-      .poll(async () => Math.abs((await runtime(page)).environment.hue ?? 0), {
-        timeout: 5_000,
-      })
-      .toBeLessThan(3);
-    const after = await runtime(page);
+    const after = await sampleChroma(false);
     expect(after.environment.motionTargetSpeed).toBeGreaterThanOrEqual(0);
     expect(after.environment.motionSpeed).toBeGreaterThan(0);
     expect(
@@ -118,11 +123,7 @@ test.describe("Race to the Signal Nexus runtime contracts", () => {
       .locator("label")
       .filter({ hasText: /^Chroma$/ })
       .click();
-    await expect
-      .poll(async () => Math.abs((await runtime(page)).environment.hue ?? 0), {
-        timeout: 10_000,
-      })
-      .toBeGreaterThan(1);
+    await sampleChroma(true);
   });
 
   test("MOTION OFF leaves CHROMA reacting to the playing audio", async ({

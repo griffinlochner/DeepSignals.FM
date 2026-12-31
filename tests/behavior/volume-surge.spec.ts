@@ -40,12 +40,23 @@ async function startRace(page: Page) {
     .toBeGreaterThan(0);
 }
 
-async function seekNearReference(page: Page) {
+async function peakReferenceTarget(page: Page) {
   const seek = page.getByLabel("Seek playback");
   await seek.fill("43");
+  // Replay the same passage at each volume. Allow one second for the seek
+  // and audio analysis to settle, then compare peaks across transient dips.
+  let peak = 0;
   await expect
-    .poll(async () => Number(await seek.inputValue()), { timeout: 5_000 })
-    .toBeGreaterThanOrEqual(42);
+    .poll(async () => {
+      const time = Number(await seek.inputValue());
+      if (time >= 44 && time < 45) {
+        peak = Math.max(peak, (await runtime(page)).environment.motionTargetSpeed ?? 0);
+      }
+      return time;
+    }, { intervals: [50], timeout: 5_000 })
+    .toBeGreaterThanOrEqual(45);
+  expect(peak).toBeGreaterThan(0);
+  return peak;
 }
 
 test.describe("Race volume contracts", () => {
@@ -71,9 +82,11 @@ test.describe("Race volume contracts", () => {
         timeout: 5_000,
       })
       .toBe(0);
+    // Sample between FPS-only reports, which omit speed. A missing value
+    // must never count as stopped travel.
     await expect
-      .poll(async () => (await runtime(page)).environment.motionSpeed, {
-        timeout: 5_000,
+      .poll(async () => (await runtime(page)).environment.motionSpeed ?? Infinity, {
+        intervals: [50], timeout: 5_000,
       })
       .toBeLessThan(1);
     await expect(chroma).toBeChecked({ checked: initialChroma });
@@ -85,15 +98,8 @@ test.describe("Race volume contracts", () => {
   }) => {
     test.setTimeout(60_000);
     await startRace(page);
-    await seekNearReference(page);
     const volume = page.getByRole("slider", { name: "Volume" });
-    await expect
-      .poll(
-        async () => (await runtime(page)).environment.motionTargetSpeed ?? 0,
-      )
-      .toBeGreaterThan(0);
-    const normalTarget =
-      (await runtime(page)).environment.motionTargetSpeed ?? 0;
+    const normalTarget = await peakReferenceTarget(page);
 
     await volume.fill("0");
     await expect
@@ -102,14 +108,7 @@ test.describe("Race volume contracts", () => {
       })
       .toBe(0);
     await volume.fill("0.15");
-    await expect
-      .poll(
-        async () => (await runtime(page)).environment.motionTargetSpeed ?? 0,
-        { timeout: 5_000 },
-      )
-      .toBeGreaterThan(0);
-    const smallTarget =
-      (await runtime(page)).environment.motionTargetSpeed ?? 0;
+    const smallTarget = await peakReferenceTarget(page);
     expect(smallTarget).toBeLessThan(normalTarget);
     expect(smallTarget).toBeLessThan(99);
     await expect(
