@@ -1,13 +1,13 @@
 import { lazy } from "react";
 import type { ThemeDefinition } from "../themeTypes";
 
-const loadScene = () => import("./AuroraCircuitTheme");
+const loadScene = () => import("./FractalFrostTheme");
 
 export default {
-  id: "aurora-circuit",
-  name: "Aurora Circuit",
+  id: "fractal-frost",
+  name: "Fractal Frost",
   description: "Glide through a glacial canyon beneath the northern lights.",
-  className: "theme-aurora-circuit",
+  className: "theme-fractal-frost",
   performanceTier: "standard",
   Scene: /* @__PURE__ */ lazy(loadScene),
   loadScene,

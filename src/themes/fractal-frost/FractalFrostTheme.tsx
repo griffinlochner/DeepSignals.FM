@@ -5,7 +5,7 @@ import { createSharedSurgeQualificationState, updateSharedSurgeQualification } f
 import type { ThemeSceneProps } from "../themeTypes";
 import { center, createCanyon, lap } from "./canyon";
 
-export default function AuroraCircuitTheme(props: ThemeSceneProps) {
+export default function FractalFrostTheme(props: ThemeSceneProps) {
   const mount = useRef<HTMLDivElement>(null);
   const live = useRef(props);
   useEffect(() => { live.current = props; }, [props]);
@@ -14,7 +14,7 @@ export default function AuroraCircuitTheme(props: ThemeSceneProps) {
     const host = mount.current;
     if (!host) return;
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.domElement.setAttribute("aria-label", "Aurora Circuit canvas");
+    renderer.domElement.setAttribute("aria-label", "Fractal Frost canvas");
     renderer.domElement.style.display = "block";
     host.appendChild(renderer.domElement);
     const field = createCanyon();
